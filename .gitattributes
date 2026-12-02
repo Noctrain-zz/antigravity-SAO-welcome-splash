@@ -10,6 +10,7 @@
 # Binary assets
 *.png binary
 *.webp binary
+*.mp4 binary
 *.ico binary
 *.dll binary
 *.exe binary

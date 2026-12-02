@@ -4,45 +4,51 @@
 
 # Antigravity SAO Welcome Splash
 
-**面向 Google Antigravity 的零侵入 DWM 逐像素真透明开屏动画与主题工作台插件**
+**把 *「Link Start!」* 的沉浸式启动仪式感带进 Google Antigravity —— 灵感源自《刀剑神域 (SAO)》的零侵入 DWM 逐像素真透明开屏动画与主题工作台插件**
 
 [English](../README.md) | **简体中文（当前）**
 
-单线连笔书法丝带 · 双穿梭风格（星爆跃迁 / 液态流光）· 三窗口显露过渡 · 右侧实时预览工作台 · 低内存事件驱动托盘守护
+单线连笔书法 · *Link Start!* 棱光穿梭隧道（星爆跃迁 / 液态流光）· DWM 逐像素破幕显露 · 左右分栏实时预览工作台 · 低内存托盘守护
 
-[**效果截图**](#效果截图) · [**零侵入安全架构**](#零侵入安全架构) · [**快速开始**](#快速开始) · [**配置说明**](#配置说明) · [**更新日志**](../CHANGELOG.md) · [**开源许可**](../LICENSE)
+[**动态演示预览**](#link-start-动态演示) · [**效果截图**](#效果截图) · [**五阶段启动仪式**](#五阶段-link-start-启动仪式) · [**零侵入安全架构**](#零侵入安全架构) · [**快速开始**](#快速开始) · [**更新日志**](../CHANGELOG.md)
 
 <p>
   <img src="https://img.shields.io/badge/Version-1.5.0-0f172a?style=flat-square" alt="Version 1.5.0" />
+  <img src="https://img.shields.io/badge/Inspired%20by-SAO%20Link%20Start!-6366f1?style=flat-square" alt="Inspired by SAO Link Start" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-1e293b?style=flat-square" alt="Platform Windows" />
   <img src="https://img.shields.io/badge/Overlay-.NET%208%20WinForms%20%2B%20WebView2-2563eb?style=flat-square" alt="Overlay Stack" />
   <img src="https://img.shields.io/badge/Zero--Invasive-No%20ASAR%20%7C%20No%20CDP-10b981?style=flat-square" alt="Zero Invasive" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-3186ff?style=flat-square" alt="License MIT" /></a>
 </p>
 
-<img src="../assets/screenshots/hero-hyper-burst.png" width="100%" alt="Antigravity SAO Welcome Splash — 星爆跃迁击穿帧" />
+<a id="link-start-动态演示"></a>
+<img src="../assets/demo/link-start-preview.webp" width="100%" alt="Antigravity SAO Welcome Splash — Link Start 五阶段完整动态演示" />
 
-<sub>所有展示图均由本仓库 Canvas 2D 动效引擎离线直出。</sub>
+<sub>30fps 全流程动画直出实录（`gemini-four-color` + `hyper-burst` + `supernova-bloom`）· <a href="../assets/demo/link-start-preview.mp4">下载 / 查看高清 MP4 视频（`link-start-preview.mp4`，约 796 KB）</a></sub>
 
 </div>
 
-> **非官方关联与商标声明**
+> **独立开源与灵感致敬声明**
 >
-> **Antigravity SAO Welcome Splash（`antigravity-SAO-welcome-splash`）为独立开源项目，与 Google LLC 无任何隶属、合作或官方背书关系。**
-> 文中提及的 “Antigravity”、“Google” 与 “Gemini” 仅用于兼容性及配色风格说明。
+> **Antigravity SAO Welcome Splash（`antigravity-SAO-welcome-splash`）为独立开源项目，与 Google LLC 及《刀剑神域 (Sword Art Online)》版权方无任何隶属或官方合作关系。**
+> 本项目的棱光穿梭演出是对经典 *「Link Start!」* 启动仪式感的原创洁净室致敬；文中提及的 “Antigravity”、“Google” 与 “Gemini” 仅用于兼容性及配色风格描述。
 
 ---
 
-## 核心亮点
+## 为什么每次打开都要来一次 *Link Start!* ？
 
-- **严格零侵入 DWM 逐像素真透明遮罩**：绝不修改 Antigravity 客户端安装目录或 ASAR 包，绝不使用 CDP 调试端口注入或绕过 CSP。基于标准 Windows DWM（`DwmExtendFrameIntoClientArea(-1)` + `DWMWA_EXTENDED_FRAME_BOUNDS`）与 WebView2 透明合成，像素级对齐主窗口播放开屏动画。
-- **单线连笔书法 + 变宽流光丝带**：内置 `PacificoSLO` 94 字符三次贝塞尔单线字库，叠加光学字距、尾笔出锋优化、不穿圆腹的 C¹ 连笔游丝与预烘焙 `Path2D` 三层霓虹丝带（支持留空仅写 `"Welcome"`、任意英文连笔昵称及中文行楷光绘兼容）。
-- **双穿梭动效 × 三窗口显露**：
-  - **穿梭风格（`warpStyle`）**：**星爆跃迁 (`hyper-burst`，默认)**（高压缩奇点坍缩 + FUI 刻度锁焦环 + 击穿微震动 + 全宽水平炫光 + 强矢量色散 + 8 层正置棱光穿梭通道 + 44 条流光）与 **液态流光 (`liquid-aura`)**（有机弹性呼吸 + 3 团公转棱镜光晕球 + 5 层玻璃折射柔光星环 + 四边活体流光）。
-  - **窗口显露（`revealStyle`）**：**超新星光幕 (`supernova-bloom`，默认)**（主题光辉峰值掩护暗夜退场 + 18 束余烬流光飘散）、**聚光显露 (`bezel-wash`)**（中心径向羽化散开，光能聚敛至四边棱镜光带后收隐）与 **柔光淡出 (`classic-fade`)**。
-- **左右分栏实时预览与手动播放**：在侧边栏打开 **Welcome Splash**，点击 **「个性化设置」** 后，在右侧面板切换任意预设配色、穿梭风格、显露方式、节奏或修改昵称，左侧画布均会**立即重播预览**；顶部工具栏、欢迎页与抽屉底部均配有手动播放按钮。
-- **精准 Z-Order 贴合，不遮挡输入法与其它窗口**：通过 6 重主窗口特征过滤（严格限定 `Chrome_WidgetWin_1`、无 Owner、排除工具/无激活浮层、主窗体边框、`>= 480x320`、排除独立 DevTools），彻底杜绝输入法候选框误触发；同时移除全局 `TopMost`，将遮罩精确夹在目标主窗口正上方，绝不遮挡搜狗等输入法候选窗与切换后的其它软件。
-- **极低常驻内存守护**：通过 Explorer Shell COM（`ShellExecute`）脱离客户端进程树，基于 `SetWinEventHook` 事件监听与 `EmptyWorkingSet` 内存修剪实现超低常驻占用。
+大多数桌面 IDE 启动时只是冷冰冰地弹出一个静态窗口。受到《刀剑神域 (Sword Art Online / SAO)》潜行启动序列的启发，**Antigravity SAO Welcome Splash** 将每次打开 Google Antigravity 的瞬间化作一场 **5 秒电影级光影潜行仪式**——以 DWM 逐像素真透明悬浮于主窗口正上方，在零修改客户端的前提下，最终破幕融入你的真实工作台。
+
+### 核心亮点
+
+- **标志性 *Link Start!* 棱光穿梭隧道（`星爆跃迁` · 默认）**：
+  - **奇点锁焦**：40 条向心引力光丝与双层逆向旋转的 FUI 刻度校准环向中心星光极速收束坍缩。
+  - **击穿爆发**：高频阻尼微震动、全宽变形水平炫光、强矢量径向色散、8 层正置棱光穿梭通道、44 条双速多普勒流光与 20 颗失重四芒星屑喷涌而出。
+- **双穿梭风格自由切换（`星爆跃迁` / `液态流光`）**：偏爱柔和优雅的玻璃光学质感？可随时一键切换为 **液态流光 (`liquid-aura`)**——有机弹性呼吸、3 团公转棱镜光晕球、5 层玻璃折射柔光星环与四边活体边缘流光。
+- **DWM 逐像素真透明破幕显露（`超新星光幕` / `聚光显露` / `柔光淡出`）**：基于 `DwmExtendFrameIntoClientArea(-1)` 与透明 WebView2 合成，支持在真实 Antigravity 界面上方以超新星光辉峰值或中心径向羽化（`REVEAL:<progress>`）透出工作台，并提前开启 `WS_EX_TRANSPARENT` 点击穿透。
+- **单线连笔书法 + 变宽霓虹丝带**：内置 `PacificoSLO` 94 字符三次贝塞尔单线轨迹，结合光学字距、不穿圆腹的 C¹ 连笔游丝与预烘焙 `Path2D` 三层流光渲染（支持留空仅写 `"Welcome"`、任意英文连笔昵称及中文行楷光绘兼容）。
+- **左右分栏实时预览工作台**：从左侧边栏打开 **Welcome Splash** 后点击 **「个性化设置」**，在右侧切换配色、穿梭风格、显露方式、节奏或输入昵称，左侧画布立即自动重播预览效果；顶部、欢迎页与抽屉底部均设有手动播放按钮。
+- **严守零侵入 & 不遮挡输入法**：不篡改宿主安装目录与 ASAR 包，不启 CDP 端口；通过 6 重 `Chrome_WidgetWin_1` 主窗口过滤与非 `HWND_TOPMOST` 夹层 Z-Order 算法，彻底杜绝输入法候选框误触发，确保打字时的搜狗等输入法悬浮框及切换出的其它软件始终处于遮罩之上。
 
 ---
 
@@ -51,42 +57,46 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="../assets/screenshots/stage-calligraphy.png" alt="单线连笔书法丝带" />
-      <br /><sub><strong>Stage 1 · 单线连笔书法</strong> — <code>PacificoSLO</code> + C¹ 游丝桥接 + 三层流光</sub>
+      <img src="../assets/screenshots/stage-calligraphy.png" alt="Stage 1 — 单线连笔书法" />
+      <br /><sub><strong>1 · 欢迎唤醒 (Awakening)</strong> — <code>PacificoSLO</code> + C¹ 游丝 + 三层流光</sub>
     </td>
     <td width="50%" align="center">
-      <img src="../assets/screenshots/stage-liquid-aura.png" alt="液态流光穿梭风格" />
-      <br /><sub><strong>Stage 4 · 液态流光</strong> — 玻璃折射柔光星环与四边活体流光</sub>
+      <img src="../assets/screenshots/hero-hyper-burst.png" alt="Stage 4 — 星爆跃迁击穿帧" />
+      <br /><sub><strong>4A · Link Start! (星爆跃迁)</strong> — 奇点击穿 + 全宽变形水平炫光</sub>
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center">
-      <img src="../assets/screenshots/studio-panel.png" width="92%" alt="左右分栏实时预览工作台" />
-      <br /><sub><strong>实时预览工作台</strong> — 左侧实时预览画布 + 右侧主题/动效/显露控制面板</sub>
+    <td width="50%" align="center">
+      <img src="../assets/screenshots/stage-liquid-aura.png" alt="Stage 4 — 液态流光" />
+      <br /><sub><strong>4B · Link Start! (液态流光)</strong> — 玻璃折射柔光星环与四边活体流光</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="../assets/screenshots/studio-panel.png" alt="左右分栏实时预览工作台" />
+      <br /><sub><strong>实时预览工作台</strong> — 左侧实时画布预览 + 右侧控制面板</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## 动效管线与风格矩阵
+## 五阶段 *Link Start!* 启动仪式
 
-### 五阶段时间轴（`5.80s` 完整版 / `2.50s` 迅捷版 / 智能日常）
+支持 **完整版 (`5.80s`)**、**迅捷版 (`2.50s`)** 与 **智能日常**（每日首次完整播放、当日后续自动迅捷），播放中随时单击画布或按 `Space` / `Esc` 可 `250ms` 柔光跳过。
 
-| 阶段 | 时间窗口（完整版） | 视觉表现 |
+| 仪式阶段 | 时间窗口（完整版） | 视觉演出内容 |
 | :--- | :--- | :--- |
-| **Stage 1** | `0.18s – 2.18s` | 单线连笔手写 `"Welcome"`（及可选昵称），预烘焙 `Path2D` 变宽丝带 + 彗星笔尖发光 |
-| **Stage 2** | `2.18s – 2.82s` | 3 点 → 12 点连续变宽引导弧，尾端平滑收束并以严格竖直切线 `(0, +1)` 汇入星光顶角 |
-| **Stage 3** | `2.82s – 3.45s` | 逆时针单路径连续勾勒官方四分之一圆弧星光 + `512x512` 预烘焙星光精灵渐亮 |
-| **Stage 4** | `3.38s – 4.96s` | 奇点蓄力击穿 + **星爆跃迁**（8 层棱光穿梭通道）或 **液态流光**（玻璃星环与边缘流光） |
-| **Stage 5** | `4.82s – 5.80s` | `REVEAL:<progress>` 逐像素透出真实 Antigravity 工作台 + 提前开启 `WS_EX_TRANSPARENT` 点击穿透 |
+| **1 · 欢迎唤醒 (Awakening)** | `0.18s – 2.18s` | 单线连笔手写 `"Welcome"`（及可选昵称），预烘焙 `Path2D` 变宽丝带 + 彗星笔尖发光 |
+| **2 · 星轨汇聚 (Convergence)** | `2.18s – 2.82s` | 3 点 → 12 点连续变宽引导弧，以严格竖直切线 `(0, +1)` 零折角汇入星光顶角 |
+| **3 · 奇点锁焦 (Lock-On)** | `2.82s – 3.45s` | 逆时针连续勾勒四芒星轮廓 + `512x512` 预烘焙核心星光渐亮 |
+| **4 · 棱光跃迁 (Link Start!)** | `3.38s – 4.96s` | 奇点蓄力击穿 + 8 层 `hyper-burst` 棱光隧道（或 `liquid-aura` 玻璃星环） |
+| **5 · 破幕降临 (Arrival)** | `4.82s – 5.80s` | `REVEAL:<progress>` 逐像素透出真实 Antigravity 工作台 + 提前点击穿透 |
 
 ### 主题配色预设
 
 | 预设 ID | 名称 | 说明 |
 | :--- | :--- | :--- |
-| `antigravity-blue` | Antigravity 星光蓝（默认） | 贴合客户端调性的经典纯蓝星光渐变 |
-| `gemini-four-color` | Gemini 四色官方 | 蓝 · 绿 · 黄 · 红四角融光标准渐变 |
+| `antigravity-blue` | Antigravity 星光蓝 *（默认）* | 贴合客户端调性的经典纯蓝星光渐变 |
+| `gemini-four-color` | Gemini 四色官方 | 蓝 · 绿 · 黄 · 红四角融光标准渐变 *（顶部动态演示同款）* |
 | `gemini-advanced` | Gemini Advanced 绯红 | 蓝紫向珊瑚绯红过渡的典藏高阶色调 |
 | `monochrome-frost` | 极简星银 | 高对比度星白银灰极简暗色美学 |
 | `custom` | 自定义色板 | 自由调配 `primary` / `secondary` / `accent` 三色 |
@@ -96,19 +106,22 @@
 ## 零侵入安全架构
 
 ```text
-Antigravity.exe（宿主零修改）
+Antigravity.exe（宿主零修改 — 0 ASAR 改动、0 CDP 注入）
    │
    ├─► MCP Server (server/mcp-server.mjs)
    │     ├─ 唯一侧栏入口: open_splash_settings (ui://welcome-splash/panel.html)
    │     ├─ 工具集: open_splash_settings, get_splash_config, save_splash_config
    │     └─ 异步非阻塞启动托盘守护校验（首次安装零卡顿）
    │
-   └─► 托盘守护 (overlay/AntigravitySplashOverlay.exe --watch)
+   └─► 托盘守护 (overlay/AntigravitySplashOverlay.exe --watch，闲置约 3–12 MB)
          ├─ Explorer Shell COM (ShellExecute) 脱离客户端 Job Object
-         ├─ SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND)
+         ├─ SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND) 事件监听
          ├─ 6 重主窗口过滤 (Chrome_WidgetWin_1、无 Owner、非浮层、>= 480x320、排除 DevTools)
          └─ 拉起 --play-now 遮罩，通过 DWMWA_EXTENDED_FRAME_BOUNDS 与 ResolveOverlayZOrder 精准贴合
 ```
+
+- **绝不霸占全局置顶**：`OverlayForm` 严格插在目标 Antigravity 窗口正上方且低于所有 `WS_EX_TOPMOST` 窗口（输入法候选框等）及切换出来的前台应用。
+- **极简无卡顿管线**：手写笔画预烘焙 `Path2D`、柔和背景光晕降采样缓存、`resize()` 幂等防抖、DWM 模式下零 `WS_EX_LAYERED` 重绘，并在显示首帧前同步执行 `warmup()` 预热 GPU/JIT。
 
 ---
 
@@ -117,7 +130,7 @@ Antigravity.exe（宿主零修改）
 ### 环境要求
 - **操作系统**：Windows 10 / Windows 11（内置或已安装 Microsoft Edge WebView2 Runtime）
 - **桌面遮罩运行时**：[.NET 8 Windows Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)（运行 `overlay/` 预编译透明开屏遮罩必需）
-- **MCP 服务运行时**：Node.js（用于运行零依赖 MCP Server）
+- **MCP 服务运行时**：Node.js（零外部 npm 依赖）
 - **可选（仅开发或源码自编译需要）**：`.NET 8 SDK`（仓库 `overlay/` 已附带 Release 预编译产物，常规用户无需安装 SDK）
 
 ### 安装步骤
@@ -126,10 +139,10 @@ Antigravity.exe（宿主零修改）
    ```powershell
    git clone https://github.com/Noctrain-zz/antigravity-SAO-welcome-splash.git "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
    ```
-   *(如目录中已存在旧版同名插件，请只保留一份插件目录，切勿保留重复目录。)*
+   *(请确保 `%USERPROFILE%\.gemini\config\plugins\` 中只保留一份本插件目录，切勿重复存放。)*
 2. 在 Antigravity 插件管理页面启用 **Antigravity SAO Welcome Splash**（首次启用时将自动异步注册登录自启并启动系统托盘蓝色星光守护）。
-3. 在 Antigravity 左侧边栏打开 **Welcome Splash**，点击 **「个性化设置」** 自由调配主题、昵称、穿梭风格与显露方式并实时在左侧预览，满意后点击 **「保存配置」**。
-4. 之后每次打开或重启 Antigravity 主窗口，都将自动在窗口正上方播放透明开屏动画。
+3. 在 Antigravity 左侧边栏打开 **Welcome Splash**，点击 **「个性化设置」** 自由调配主题、昵称、*Link Start!* 穿梭风格与显露方式并在左侧实时预览，满意后点击 **「保存配置」**。
+4. 之后每次打开或重启 Antigravity 主窗口，都将自动在窗口正上方播放透明 *Link Start!* 开屏动画。
 
 ---
 
@@ -143,7 +156,7 @@ Antigravity.exe（宿主零修改）
 | `starTheme` | `antigravity-blue` \| `gemini-four-color` \| `gemini-advanced` \| `monochrome-frost` \| `custom` | `"antigravity-blue"` |
 | `textTheme` | `follow` \| `blue-gold` \| 任意预设 ID | `"follow"` |
 | `fxTheme` | `follow` \| 任意预设 ID | `"follow"` |
-| `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart`（每日首次完整，后续迅捷） | `"full"` |
+| `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart` | `"full"` |
 | `warpStyle` | `hyper-burst` \| `liquid-aura` | `"hyper-burst"` |
 | `revealStyle` | `supernova-bloom` \| `bezel-wash` \| `classic-fade` | `"supernova-bloom"` |
 

@@ -4,45 +4,51 @@
 
 # Antigravity SAO Welcome Splash
 
-**A zero-invasive DWM per-pixel transparent startup choreography & theme studio for Google Antigravity**
+**Bring the *"Link Start!"* launch ritual to Google Antigravity — a zero-invasive DWM per-pixel transparent startup choreography & theme studio inspired by *Sword Art Online (SAO)***
 
 **English (Current)** | [简体中文](./docs/README.zh-CN.md)
 
-Single-stroke cursive calligraphy ribbons · Dual warp choreography (`Hyper-Burst` / `Liquid Aura`) · Triple window reveal transitions · Live split-pane MCP studio · Event-driven low-memory Windows tray watcher
+Single-stroke cursive calligraphy · *Link Start!* prism tunnel (`Hyper-Burst` / `Liquid Aura`) · Per-pixel DWM window reveals · Live split-pane studio · Zero-jank Windows tray watcher
 
-[**Screenshots**](#screenshots) · [**Architecture**](#zero-invasive-security-architecture) · [**Quick Start**](#quick-start) · [**Configuration**](#configuration-reference) · [**Changelog**](./CHANGELOG.md) · [**License**](./LICENSE)
+[**Watch Link Start Demo**](#link-start-live-demo) · [**Screenshots**](#screenshots) · [**5-Stage Ritual**](#the-5-stage-link-start-ritual) · [**Architecture**](#zero-invasive-security-architecture) · [**Quick Start**](#quick-start) · [**Changelog**](./CHANGELOG.md)
 
 <p>
   <img src="https://img.shields.io/badge/Version-1.5.0-0f172a?style=flat-square" alt="Version 1.5.0" />
+  <img src="https://img.shields.io/badge/Inspired%20by-SAO%20Link%20Start!-6366f1?style=flat-square" alt="Inspired by SAO Link Start" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-1e293b?style=flat-square" alt="Platform Windows" />
   <img src="https://img.shields.io/badge/Overlay-.NET%208%20WinForms%20%2B%20WebView2-2563eb?style=flat-square" alt="Overlay Stack" />
   <img src="https://img.shields.io/badge/Zero--Invasive-No%20ASAR%20%7C%20No%20CDP-10b981?style=flat-square" alt="Zero Invasive" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3186ff?style=flat-square" alt="License MIT" /></a>
 </p>
 
-<img src="assets/screenshots/hero-hyper-burst.png" width="100%" alt="Antigravity SAO Welcome Splash — Hyper-Burst Impact Frame" />
+<a id="link-start-live-demo"></a>
+<img src="assets/demo/link-start-preview.webp" width="100%" alt="Antigravity SAO Welcome Splash — Full 5-Stage Link Start Choreography" />
 
-<sub>Rendered directly from this repository's Canvas 2D choreography engine.</sub>
+<sub>30fps full-sequence capture directly from the Canvas 2D engine (`gemini-four-color` + `hyper-burst` + `supernova-bloom`) · <a href="./assets/demo/link-start-preview.mp4">Download / View 1080p-ready HD MP4 (`link-start-preview.mp4`, ~796 KB)</a></sub>
 
 </div>
 
-> **Non-Affiliation & Trademark Disclaimer**
+> **Non-Affiliation & Inspiration Disclaimer**
 >
-> **Antigravity SAO Welcome Splash (`antigravity-SAO-welcome-splash`) is an independent open-source plugin and is not affiliated with or endorsed by Google LLC.**
-> References to “Antigravity” and “Google Gemini” are strictly for compatibility and descriptive purposes.
+> **Antigravity SAO Welcome Splash (`antigravity-SAO-welcome-splash`) is an independent open-source project and is not affiliated with or endorsed by Google LLC or the *Sword Art Online* rights holders.**
+> Its multi-layer prism tunnel choreography is an original clean-room tribute to the iconic *"Link Start!"* dive sequence; references to "Antigravity" and "Google Gemini" are strictly for compatibility and theme descriptions.
 
 ---
 
-## Highlights
+## Why *Link Start!* on Every Launch?
 
-- **Zero-Invasive Native Transparent Overlay**: Never modifies the Antigravity installation directory, never patches ASAR archives, and never launches CDP debugging ports or bypasses CSP. Uses standard Windows DWM (`DwmExtendFrameIntoClientArea(-1)` + `DWMWA_EXTENDED_FRAME_BOUNDS`) with WebView2 transparent compositing to align pixel-for-pixel over the main Antigravity window.
-- **Single-Stroke Cursive Calligraphy Ribbons**: Built on `PacificoSLO` 94-character single-line cubic Bézier glyph paths with optical kerning, terminal exit-flourish refinement, C¹ tangent ligature bridges, prebaked `Path2D` ribbons, and a three-pass glowing calligraphy fill (supports empty `"Welcome"`, custom English cursive nicknames, and CJK cursive light-painting fallback).
-- **Dual Warp Styles × Triple Window Reveals**:
-  - **Warp Styles (`warpStyle`)**: **Hyper-Burst** (default — high-compression singularity implosion, dual FUI lock-on rings, impact micro-shake, full-width anamorphic flare, radial chromatic dispersion, 8-layer prism tunnel, 44 Doppler streaks) or **Liquid Aura** (elastic breathing, 3 orbiting prism halo blobs, 5 glass-refracted star rings, living bezel aura).
-  - **Reveal Transitions (`revealStyle`)**: **Supernova Bloom** (default — peak theme bloom masks the dark backdrop exit with 18 drifting ember streaks), **Bezel Wash** (`destination-out` radial feathering gathering into a living edge ribbon), or **Classic Fade**.
-- **Live Split-Pane Studio & Manual Playback**: Open **Welcome Splash** from the Antigravity sidebar (`open_splash_settings`). Adjusting any preset, custom 3-stop palette, nickname, pacing mode, warp style, or reveal style immediately replays a live preview in the left canvas without closing the right-hand control drawer.
-- **Non-Covering Z-Order & Input Method Friendly**: Strictly filters top-level `Chrome_WidgetWin_1` main windows (preventing false triggers on IME candidate popups or detached DevTools windows) and inserts the overlay immediately above the target Antigravity HWND rather than forcing global `HWND_TOPMOST`, so IME candidate boxes (e.g., Sogou IME) and other foreground desktop apps are never covered.
-- **Ultra-Low Idle Footprint**: Detached from the host Job Object via Explorer Shell COM (`ShellExecute`), driven by `SetWinEventHook` + `EmptyWorkingSet` memory trimming (~3–12 MB idle footprint).
+Most desktop IDEs pop open into a cold static frame. Inspired by the dive sequence in *Sword Art Online (SAO)*, **Antigravity SAO Welcome Splash** turns every launch of Google Antigravity into a crisp **5-second optical dive ritual** — floating directly over your real main window in true per-pixel transparency, then dissolving cleanly into your live workspace with zero host file edits.
+
+### Highlights
+
+- **Signature *Link Start!* Prism Tunnel (`Hyper-Burst` Default)**:
+  - **Singularity Lock-On**: 40 centripetal gravity filaments + dual counter-rotating FUI calibration rings collapse into the core star.
+  - **Impact & Anamorphic Flash**: High-frequency damped micro-shake, full-width horizontal lens flare, radial chromatic dispersion, 8-layer upright prism tunnel, 44 dual-speed Doppler streaks, and 20 weightless star shards.
+- **Alternative `Liquid Aura` Choreography**: Prefer calm organic glass motion? Switch to elastic breathing, 3 orbiting prism halo blobs, 5 glass-refracted star rings, and a living four-edge bezel aura.
+- **Per-Pixel DWM True Transparency (`Supernova Bloom` / `Bezel Wash` / `Classic Fade`)**: Built on `DwmExtendFrameIntoClientArea(-1)` + transparent WebView2 compositing (`REVEAL:<progress>`), letting the live Antigravity workspace shine directly through the dissolving starlight and ember streaks with automatic `WS_EX_TRANSPARENT` click-through.
+- **Single-Stroke Cursive Calligraphy**: Powered by `PacificoSLO` (94-character single-line cubic Bézier outlines) with optical kerning, C¹ tangent ligature bridges, prebaked `Path2D` ribbons, and a 3-pass neon glow (writes `"Welcome"`, custom English cursive nicknames, or CJK light-painting fallback).
+- **Live Split-Pane Studio & Instant Preview**: Open **Welcome Splash** from the sidebar (`open_splash_settings`). Every change to theme, warp style, reveal transition, pacing, or nickname immediately replays in the left preview stage while keeping the right control drawer open.
+- **Zero-Invasive & IME-Safe by Design**: Never touches Antigravity's installation folder, ASAR archives, or CDP debug ports. Strict 6-layer `Chrome_WidgetWin_1` main-window filtering and non-`HWND_TOPMOST` Z-order placement ensure IME candidate popups (e.g., Sogou IME) and other desktop apps are never covered or falsely triggered.
 
 ---
 
@@ -51,68 +57,71 @@ Single-stroke cursive calligraphy ribbons · Dual warp choreography (`Hyper-Burs
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshots/stage-calligraphy.png" alt="Single-Stroke Cursive Calligraphy" />
-      <br /><sub><strong>Stage 1 · Single-Stroke Calligraphy</strong> — <code>PacificoSLO</code> + C¹ ligatures + 3-pass glow</sub>
+      <img src="assets/screenshots/stage-calligraphy.png" alt="Stage 1 — Single-Stroke Cursive Calligraphy" />
+      <br /><sub><strong>1 · Awakening (Calligraphy)</strong> — <code>PacificoSLO</code> + C¹ ligatures + 3-pass glow</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshots/stage-liquid-aura.png" alt="Liquid Aura Warp Style" />
-      <br /><sub><strong>Stage 4 · Liquid Aura</strong> — Glass-refracted star rings &amp; living bezel aura</sub>
+      <img src="assets/screenshots/hero-hyper-burst.png" alt="Stage 4 — Hyper-Burst Impact Frame" />
+      <br /><sub><strong>4A · Link Start! (Hyper-Burst)</strong> — Singularity impact + anamorphic flare</sub>
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center">
-      <img src="assets/screenshots/studio-panel.png" width="92%" alt="Live Split-Pane Studio Panel" />
-      <br /><sub><strong>Live Studio Workbench</strong> — Left real-time preview canvas + right theme/warp/reveal controls</sub>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/stage-liquid-aura.png" alt="Stage 4 — Liquid Aura Warp Style" />
+      <br /><sub><strong>4B · Link Start! (Liquid Aura)</strong> — Glass-refracted star rings &amp; living bezel aura</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/studio-panel.png" alt="Live Split-Pane Studio Workbench" />
+      <br /><sub><strong>Live Split-Pane Studio</strong> — Real-time left preview + right controls</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## Animation Pipeline & Style Matrix
+## The 5-Stage *Link Start!* Ritual
 
-### 5-Stage Choreography (`5.80s` Full / `2.50s` Fast / Smart Daily)
+Supports **Full (`5.80s`)**, **Fast (`2.50s`)**, and **Smart Daily** (full once per day, fast afterwards) pacing — click or press `Space` / `Esc` anytime for a `250ms` soft skip.
 
-| Stage | Window (`full`) | Description |
+| Ritual Stage | Time (`full`) | Choreography |
 | :--- | :--- | :--- |
-| **Stage 1** | `0.18s – 2.18s` | Single-stroke cursive `"Welcome"` (and optional nickname) with prebaked `Path2D` ribbons and comet pen tip |
-| **Stage 2** | `2.18s – 2.82s` | Tapered 3-o'clock → 12-o'clock guide ribbon smoothly converging into the star vertex with exact vertical tangent `(0, +1)` |
-| **Stage 3** | `2.82s – 3.45s` | Continuous CCW vector trace of the official quarter-circle four-point star + `512x512` prebaked core sprite fade-in |
-| **Stage 4** | `3.38s – 4.96s` | Singularity charge + impact frame + `hyper-burst` (8-layer prism tunnel) or `liquid-aura` (glass star rings &amp; bezel aura) |
-| **Stage 5** | `4.82s – 5.80s` | Per-pixel `REVEAL:<progress>` window transition (`supernova-bloom` / `bezel-wash` / `classic-fade`) + early click-through |
+| **1 · Awakening** | `0.18s – 2.18s` | Single-stroke cursive `"Welcome"` (and optional nickname) with prebaked `Path2D` ribbons and comet pen tip |
+| **2 · Convergence** | `2.18s – 2.82s` | Tapered 3-o'clock → 12-o'clock guide arc converging into the star apex with exact vertical tangent `(0, +1)` |
+| **3 · Lock-On** | `2.82s – 3.45s` | Continuous CCW vector trace of the four-point star + `512x512` prebaked core sprite fade-in |
+| **4 · Link Start!** | `3.38s – 4.96s` | FUI singularity charge + impact frame + 8-layer `hyper-burst` prism tunnel (or `liquid-aura` glass rings) |
+| **5 · Arrival** | `4.82s – 5.80s` | Per-pixel `REVEAL:<progress>` transition (`supernova-bloom` / `bezel-wash` / `classic-fade`) into live Antigravity |
 
-### Color Presets
+### Official & Custom Color Presets
 
-| Preset ID | Label | Description |
+| Preset ID | Label | Palette |
 | :--- | :--- | :--- |
-| `antigravity-blue` | Antigravity Blue (Default) | Classic pure blue glow matching Antigravity |
-| `gemini-four-color` | Four-Color Official | Blue · Green · Yellow · Red quadrant blend |
+| `antigravity-blue` | Antigravity Blue *(Default)* | Pure blue client-matched starlight (`#8AB4F8 → #4285F4`) |
+| `gemini-four-color` | Four-Color Official | Blue · Green · Yellow · Red quadrant fusion *(featured in Link Start demo)* |
 | `gemini-advanced` | Advanced Crimson | Blue-violet to coral crimson transition |
 | `monochrome-frost` | Monochrome Frost | High-contrast minimalist silver-white gradient |
-| `custom` | Custom 3-Stop Palette | User-defined `primary`, `secondary`, and `accent` hex colors |
+| `custom` | Custom 3-Stop Palette | User-defined `primary`, `secondary`, and `accent` colors |
 
 ---
 
 ## Zero-Invasive Security Architecture
 
 ```text
-Antigravity.exe (Unmodified)
+Antigravity.exe (Host Untouched — 0 ASAR edits, 0 CDP ports)
    │
    ├─► MCP Server (server/mcp-server.mjs)
-   │     ├─ Single UI entrypoint: open_splash_settings (ui://welcome-splash/panel.html)
+   │     ├─ Single sidebar entrypoint: open_splash_settings (ui://welcome-splash/panel.html)
    │     ├─ Tools: open_splash_settings, get_splash_config, save_splash_config
-   │     └─ Async non-blocking startup watcher check
+   │     └─ Async non-blocking startup watcher check (instant first-run handshake)
    │
-   └─► Tray Watcher (overlay/AntigravitySplashOverlay.exe --watch)
+   └─► Tray Watcher (overlay/AntigravitySplashOverlay.exe --watch, ~3–12 MB idle)
          ├─ Detached via Explorer Shell COM (ShellExecute) — survives host restarts
-         ├─ SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND)
+         ├─ Event-driven SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND)
          ├─ 6-layer main-window filter (Chrome_WidgetWin_1, zero GW_OWNER, non-tool, >= 480x320, non-DevTools)
          └─ Spawns --play-now overlay aligned via DWMWA_EXTENDED_FRAME_BOUNDS & ResolveOverlayZOrder
 ```
 
-- **Zero host binary or ASAR edits**: Uninstalling or disabling leaves Antigravity completely untouched.
-- **No `HWND_TOPMOST` hijacking**: `OverlayForm` binds strictly between the target Antigravity HWND and the window immediately above it, preventing occlusion of IME candidate popups and unrelated applications.
-- **Click-through handoff**: `WS_EX_TRANSPARENT` enables automatically once reveal progress reaches `0.25` (or click / press `Space` / `Esc` anytime for a `250ms` soft skip).
+- **No `HWND_TOPMOST` hijacking**: `OverlayForm` anchors directly above the target Antigravity HWND and beneath any `WS_EX_TOPMOST` window (such as IME candidate popups) or foreground app switches.
+- **Zero-jank Canvas pipeline**: Prebaked `Path2D` handwriting geometry, downsampled ambient glow buffers, idempotent `resize()`, no `WS_EX_LAYERED` `Form.Opacity` churn under DWM mode, and pre-display `warmup()`.
 
 ---
 
@@ -121,7 +130,7 @@ Antigravity.exe (Unmodified)
 ### Requirements
 - **OS**: Windows 10 or Windows 11 (with Microsoft Edge WebView2 Runtime)
 - **Desktop Overlay Runtime**: [.NET 8 Windows Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) (required to run the prebuilt transparent startup overlay in `overlay/`)
-- **MCP Server Runtime**: Node.js (to run the zero-dependency MCP server)
+- **MCP Server Runtime**: Node.js (zero external npm dependencies)
 - **Optional (build from source)**: `.NET 8 SDK` (only needed if you want to recompile `overlay-src/` yourself)
 
 ### Installation
@@ -130,17 +139,17 @@ Antigravity.exe (Unmodified)
    ```powershell
    git clone https://github.com/Noctrain-zz/antigravity-SAO-welcome-splash.git "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
    ```
-   *(If you already have an older directory name inside `%USERPROFILE%\.gemini\config\plugins\`, keep only one copy — never keep duplicate plugin folders.)*
+   *(Keep only one copy of this plugin inside `%USERPROFILE%\.gemini\config\plugins\` to avoid duplicate entries.)*
 2. Open **Plugins / Customizations** in Antigravity and enable **Antigravity SAO Welcome Splash**.
    - On first activation, the MCP server asynchronously registers login autostart (`HKCU\...\Run`) and launches the background tray watcher icon.
-3. Open **Welcome Splash** from the Antigravity sidebar, click **「个性化设置」** to customize your nickname, theme, pacing, warp style, and reveal style with live preview, then click **「保存配置」**.
-4. Restart or launch Antigravity anytime to enjoy the transparent startup choreography directly over the main window.
+3. Open **Welcome Splash** from the Antigravity sidebar, click **「个性化设置」** to preview themes, *Link Start!* warp styles, and reveal transitions live on the left canvas, then click **「保存配置」**.
+4. Launch or restart Antigravity anytime to trigger the transparent *Link Start!* sequence over your main window.
 
 ---
 
 ## Configuration Reference
 
-Runtime settings are persisted to `config.json` (gitignored by default). See [`config.example.json`](./config.example.json) for a clean template:
+Runtime settings are saved to `config.json` (gitignored). See [`config.example.json`](./config.example.json):
 
 ```json
 {
@@ -165,7 +174,7 @@ Runtime settings are persisted to `config.json` (gitignored by default). See [`c
 | `starTheme` | `antigravity-blue` \| `gemini-four-color` \| `gemini-advanced` \| `monochrome-frost` \| `custom` | `"antigravity-blue"` |
 | `textTheme` | `follow` \| `blue-gold` \| any preset ID | `"follow"` |
 | `fxTheme` | `follow` \| any preset ID | `"follow"` |
-| `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart` (first full daily, then fast) | `"full"` |
+| `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart` | `"full"` |
 | `warpStyle` | `hyper-burst` \| `liquid-aura` | `"hyper-burst"` |
 | `revealStyle` | `supernova-bloom` \| `bezel-wash` \| `classic-fade` | `"supernova-bloom"` |
 
