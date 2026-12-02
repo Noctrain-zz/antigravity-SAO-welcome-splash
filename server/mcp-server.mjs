@@ -1290,7 +1290,7 @@ function buildPanelHtml() {
     sendRpc('ui/initialize', {
       protocolVersion: '2025-11-21',
       appCapabilities: {},
-      appInfo: { name: 'Antigravity SAO Welcome Splash', version: '1.6.0' }
+      appInfo: { name: 'Antigravity SAO Welcome Splash', version: '1.6.1' }
     }).then(function () {
       sendNotify('ui/notifications/initialized', {});
       return callTool('get_splash_config', {});
@@ -1396,7 +1396,7 @@ async function handleRequest(msg) {
         },
         serverInfo: {
           name: 'antigravity-sao-welcome-splash-studio',
-          version: '1.6.0'
+          version: '1.6.1'
         }
       }
     };

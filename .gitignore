@@ -8,6 +8,10 @@ launcher/user-config.js
 # Build artifacts & debug symbols
 overlay-src/bin/
 overlay-src/obj/
+installer-src/bin/
+installer-src/obj/
+installer-src/plugin-payload.zip
+dist/
 *.pdb
 overlay/*.xml
 

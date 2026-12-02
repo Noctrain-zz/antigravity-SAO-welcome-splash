@@ -4,6 +4,18 @@ All notable changes to **Antigravity SAO Welcome Splash** (`antigravity-SAO-welc
 
 ---
 
+## [1.6.1] - 2026-12-02
+
+### Added
+- **One-Click GUI Installer (`Antigravity-SAO-Welcome-Splash-Installer.exe`) & Portable Archive (`antigravity-SAO-welcome-splash-win-x64.zip`)**:
+  - Standalone Windows x64 GUI installer wizard allowing regular users to choose Zero-Daemon Mode or Watcher Mode, install/upgrade without overwriting personal `config.json` preferences, and cleanly uninstall in one click.
+  - Clean portable ZIP package (`tools/build-release-assets.ps1`) for zero-installer / strict antivirus environments.
+
+### Improved
+- Streamlined English and Simplified Chinese README documentation with user-friendly installation guides and clear non-jargon explanations.
+
+---
+
 ## [1.6.0] - 2026-12-02
 
 ### Added

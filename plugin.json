@@ -1,7 +1,7 @@
 {
   "name": "antigravity-sao-welcome-splash",
   "displayName": "Antigravity SAO Welcome Splash",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Zero-invasive SAO Welcome Splash animation and theme studio for Antigravity, featuring DWM per-pixel transparent startup overlay, single-stroke cursive calligraphy ribbons, and configurable warp/reveal choreography.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
