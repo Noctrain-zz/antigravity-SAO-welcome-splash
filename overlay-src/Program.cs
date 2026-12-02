@@ -16,6 +16,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         string pluginRoot = ResolvePluginRoot(args);
+        bool playIfFresh = HasFlag(args, "--play-if-fresh");
 
         if (HasFlag(args, "--status"))
         {
@@ -35,9 +36,23 @@ internal static class Program
             return 0;
         }
 
+        if (HasFlag(args, "--ensure-watcher"))
+        {
+            if (!IsAutostartEnabled(pluginRoot))
+            {
+                SetAutostart(true, pluginRoot);
+            }
+            if (!IsWatcherRunning())
+            {
+                StartWatcherDetached(pluginRoot, playIfFresh);
+            }
+            PrintStatus(pluginRoot);
+            return 0;
+        }
+
         if (HasFlag(args, "--start-watcher"))
         {
-            StartWatcherDetached(pluginRoot);
+            StartWatcherDetached(pluginRoot, playIfFresh);
             PrintStatus(pluginRoot);
             return 0;
         }
@@ -57,9 +72,62 @@ internal static class Program
             return 0;
         }
 
+        if (HasFlag(args, "--disable-watcher-mode"))
+        {
+            SetAutostart(false, pluginRoot);
+            StopWatcher();
+            PrintStatus(pluginRoot);
+            return 0;
+        }
+
+        if (HasFlag(args, "--create-shortcut"))
+        {
+            try
+            {
+                LauncherHelper.CreateDesktopShortcut(pluginRoot, out string shortcutPath, out string? antigravityExe);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    ok = true,
+                    shortcutPath,
+                    antigravityPath = antigravityExe
+                }));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    ok = false,
+                    error = ex.Message
+                }));
+            }
+            return 0;
+        }
+
+        if (HasFlag(args, "--inspect-launch"))
+        {
+            var passthrough = ExtractPassthroughArgs(args);
+            var spec = LauncherHelper.ResolveAntigravityLaunchSpec(passthrough);
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                found = spec != null,
+                executablePath = spec?.ExecutablePath ?? string.Empty,
+                arguments = spec?.Arguments ?? string.Empty,
+                workingDirectory = spec?.WorkingDirectory ?? string.Empty,
+                sourceShortcuts = spec?.SourceShortcuts ?? Array.Empty<string>(),
+                passthroughArguments = spec?.PassthroughArguments ?? Array.Empty<string>()
+            }));
+            return 0;
+        }
+
+        if (HasFlag(args, "--launch"))
+        {
+            RunZeroDaemonLaunch(pluginRoot, ExtractPassthroughArgs(args));
+            return 0;
+        }
+
         if (HasFlag(args, "--watch"))
         {
-            RunWatcherLoop(pluginRoot);
+            RunWatcherLoop(pluginRoot, playIfFresh);
             return 0;
         }
 
@@ -70,7 +138,8 @@ internal static class Program
             preferredHwnd = new IntPtr(hwndVal);
         }
 
-        RunPlayOnce(pluginRoot, preferredHwnd);
+        bool waitForReady = HasFlag(args, "--wait-for-ready");
+        RunPlayOnce(pluginRoot, preferredHwnd, attachWhenWindowAppears: false, waitForReady: waitForReady);
         return 0;
     }
 
@@ -116,7 +185,83 @@ internal static class Program
         return null;
     }
 
-    private static void RunPlayOnce(string pluginRoot, IntPtr preferredHwnd)
+    private static List<string> ExtractPassthroughArgs(string[] args)
+    {
+        var singleFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "--launch",
+            "--inspect-launch",
+            "--wait-for-ready",
+            "--play-if-fresh",
+            "--play-now",
+            "--watch",
+            "--status",
+            "--enable-autostart",
+            "--disable-autostart",
+            "--ensure-watcher",
+            "--start-watcher",
+            "--stop-watcher",
+            "--disable-watcher-mode",
+            "--create-shortcut"
+        };
+        var valueFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "--plugin-root",
+            "--hwnd",
+            "--dump-html"
+        };
+
+        var result = new List<string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            if (singleFlags.Contains(a)) continue;
+            if (valueFlags.Contains(a))
+            {
+                i++;
+                continue;
+            }
+            result.Add(a);
+        }
+        return result;
+    }
+
+    private static void RunZeroDaemonLaunch(string pluginRoot, IReadOnlyList<string> passthroughArgs)
+    {
+        var launchSpec = LauncherHelper.ResolveAntigravityLaunchSpec(passthroughArgs);
+        var existing = Win32.FindBestAntigravityWindow(IntPtr.Zero);
+
+        if (launchSpec != null)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = launchSpec.ExecutablePath,
+                    Arguments = launchSpec.Arguments,
+                    WorkingDirectory = launchSpec.WorkingDirectory,
+                    UseShellExecute = true
+                });
+                string sourceSummary = launchSpec.SourceShortcuts.Count > 0
+                    ? string.Join(", ", launchSpec.SourceShortcuts)
+                    : "direct";
+                Logger.Info($"Zero-daemon launch started Antigravity (sources={sourceSummary}): {launchSpec.ExecutablePath} {launchSpec.Arguments}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Info($"Zero-daemon launch failed to start Antigravity: {ex.Message}");
+            }
+        }
+        else
+        {
+            Logger.Info("Zero-daemon launch could not locate Antigravity.exe; playing standalone overlay.");
+        }
+
+        bool shouldWait = existing == null && launchSpec != null;
+        RunPlayOnce(pluginRoot, existing?.Hwnd ?? IntPtr.Zero, attachWhenWindowAppears: true, waitForReady: shouldWait);
+    }
+
+    private static void RunPlayOnce(string pluginRoot, IntPtr preferredHwnd, bool attachWhenWindowAppears = false, bool waitForReady = false)
     {
         using var playLock = new Mutex(false, PlayMutexName, out bool createdNew);
         bool acquired = false;
@@ -134,7 +279,7 @@ internal static class Program
         try
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new OverlayForm(pluginRoot, preferredHwnd));
+            Application.Run(new OverlayForm(pluginRoot, preferredHwnd, attachWhenWindowAppears, waitForReady));
         }
         finally
         {
@@ -142,14 +287,15 @@ internal static class Program
         }
     }
 
-    private static void StartWatcherDetached(string pluginRoot)
+    private static void StartWatcherDetached(string pluginRoot, bool playIfFresh)
     {
         if (IsWatcherRunning()) return;
 
         string cleanRoot = pluginRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string selfExe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AntigravitySplashOverlay.exe");
         string workingDir = Path.GetDirectoryName(selfExe) ?? AppContext.BaseDirectory;
-        string args = $"--watch --plugin-root \"{cleanRoot}\"";
+        string freshArg = playIfFresh ? " --play-if-fresh" : string.Empty;
+        string args = $"--watch{freshArg} --plugin-root \"{cleanRoot}\"";
 
         ExplorerLauncher.LaunchDetached(selfExe, args, workingDir);
 
@@ -160,7 +306,7 @@ internal static class Program
         }
     }
 
-    private static void RunWatcherLoop(string pluginRoot)
+    private static void RunWatcherLoop(string pluginRoot, bool playIfFresh)
     {
         using var watcherMutex = new Mutex(false, WatcherMutexName, out bool createdNew);
         bool owns = false;
@@ -181,7 +327,7 @@ internal static class Program
         try
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new TrayWatcherContext(pluginRoot, stopEvent));
+            Application.Run(new TrayWatcherContext(pluginRoot, stopEvent, playIfFresh));
         }
         finally
         {
@@ -264,6 +410,7 @@ internal static class Program
             string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AntigravitySplashOverlay.exe");
             string cleanRoot = pluginRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             return s.IndexOf(exePath, StringComparison.OrdinalIgnoreCase) >= 0
+                && s.IndexOf("--play-if-fresh", StringComparison.OrdinalIgnoreCase) >= 0
                 && s.IndexOf(cleanRoot, StringComparison.OrdinalIgnoreCase) >= 0;
         }
         catch
@@ -282,7 +429,7 @@ internal static class Program
         {
             string cleanRoot = pluginRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AntigravitySplashOverlay.exe");
-            key.SetValue(RunValueName, $"\"{exePath}\" --watch --plugin-root \"{cleanRoot}\"", RegistryValueKind.String);
+            key.SetValue(RunValueName, $"\"{exePath}\" --watch --play-if-fresh --plugin-root \"{cleanRoot}\"", RegistryValueKind.String);
         }
         else
         {

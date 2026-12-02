@@ -320,8 +320,18 @@
     this.finished = false;
     this.skipState = null;
 
+    this.waitForReady = Boolean(this.options.waitForReady);
+    this.maxHoldSeconds = typeof this.options.maxHoldSeconds === 'number' ? this.options.maxHoldSeconds : 8.0;
+    this.appReady = !this.waitForReady;
+    this._cruiseExtra = 0;
+    this._holdStartMs = 0;
+
     this.resize();
   }
+
+  SplashEngine.prototype.notifyAppReady = function () {
+    this.appReady = true;
+  };
 
   SplashEngine.prototype._rebuildSparkleSprite = function () {
     var size = 512;
@@ -662,6 +672,9 @@
     this.currentTime = 0;
     this.finished = false;
     this.skipState = null;
+    this._cruiseExtra = 0;
+    this._holdStartMs = 0;
+    this.appReady = !this.waitForReady;
 
     var reducedMotion =
       global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -675,19 +688,39 @@
     this.running = true;
     this.startTimestamp = 0;
 
+    var HOLD_CANONICAL_T = 4.46;
+    var speedScale = FULL_DURATION / this.activeDuration;
+    var lastTickMs = 0;
+    var canonicalTime = 0;
     var self = this;
     function tick(now) {
       if (!self.running) return;
       if (!self.startTimestamp) {
         self.startTimestamp = now;
       }
-      var elapsed = (now - self.startTimestamp) / 1000;
-      var normProgress = clamp(elapsed / self.activeDuration, 0, 1);
-      var tCanonical = normProgress * FULL_DURATION;
+      var dtSec = lastTickMs ? Math.min(0.05, Math.max(0, (now - lastTickMs) / 1000)) : 0;
+      lastTickMs = now;
+
+      if (self.waitForReady && !self.appReady && canonicalTime >= HOLD_CANONICAL_T) {
+        if (!self._holdStartMs) {
+          self._holdStartMs = now;
+        }
+        if ((now - self._holdStartMs) / 1000 >= self.maxHoldSeconds) {
+          self.appReady = true;
+          canonicalTime += dtSec * speedScale;
+        } else {
+          canonicalTime = HOLD_CANONICAL_T;
+          self._cruiseExtra += dtSec;
+        }
+      } else {
+        canonicalTime += dtSec * speedScale;
+      }
+
+      var tCanonical = clamp(canonicalTime, 0, FULL_DURATION);
       self.currentTime = tCanonical;
       self.renderAt(tCanonical);
 
-      if (elapsed >= self.activeDuration) {
+      if (canonicalTime >= FULL_DURATION) {
         self.running = false;
         self.finished = true;
         if (typeof self.options.onComplete === 'function') {
@@ -1628,6 +1661,8 @@
       this._drawLiquidAuraStage(ctx, cx, cy, baseR, t, starMeta, fxMeta);
     }
 
+    var cruise = this._cruiseExtra || 0;
+
     // 中心星光填充（离屏 512x512 精灵硬件拷贝）
     if (fillAppear > 0.01 && coreFade > 0.01) {
       this._drawSparkleFill(
@@ -1636,7 +1671,7 @@
         cy,
         baseR * fillScale * coreZoom,
         fillAppear * coreFade,
-        t,
+        t + cruise,
         starMeta
       );
     }
@@ -1651,7 +1686,7 @@
 
     // 3.42s 轮廓闭合后绘制主星光边框
     if (t >= 3.42 && coreFade > 0.01) {
-      this._drawNeonSparkleOutline(ctx, cx, cy, baseR * outlineChargeScale * coreZoom, 0.96 * coreFade, 2.8, 12, t, starMeta);
+      this._drawNeonSparkleOutline(ctx, cx, cy, baseR * outlineChargeScale * coreZoom, 0.96 * coreFade, 2.8, 12, t + cruise, starMeta);
     }
 
     // 星爆跃迁击穿变形宽银幕水平炫光 + 色散脉冲光环
@@ -1671,8 +1706,9 @@
     // 星爆跃迁：8 层正置同心棱光穿梭通道（3.74s - 5.36s）
     if (isHyper && t >= 3.74 && t <= 5.36) {
       var dt = clamp(t - 3.74, 0, 1.62);
-      var phase = 3.0 * dt + 3.8 * dt * dt;
-      var emitEndPhase = 3.0 * 1.24 + 3.8 * 1.24 * 1.24;
+      var cruisePhase = cruise * 8.47;
+      var phase = 3.0 * dt + 3.8 * dt * dt + cruisePhase;
+      var emitEndPhase = 3.0 * 1.24 + 3.8 * 1.24 * 1.24 + cruisePhase;
       var maxEmitted = Math.floor(Math.min(phase, emitEndPhase));
       var maxScreenRadius = Math.max(this.width, this.height) * 1.38;
       var burstTailFade = t <= 4.96 ? 1 : 1 - easeInOutCubic(clamp((t - 4.96) / 0.40, 0, 1));
@@ -1698,9 +1734,9 @@
 
         if (t <= 4.02 && n <= 3) {
           var cShift = 4.2 * (1 - clamp((t - 3.74) / 0.26, 0, 1));
-          this._drawChromaticSparkleOutline(ctx, cx, cy, rN, layerAlpha, lw, t + n * 0.22, fxMeta, cShift);
+          this._drawChromaticSparkleOutline(ctx, cx, cy, rN, layerAlpha, lw, t + cruise + n * 0.22, fxMeta, cShift);
         } else {
-          this._drawNeonSparkleOutline(ctx, cx, cy, rN, layerAlpha, lw, blur, t + n * 0.22, fxMeta);
+          this._drawNeonSparkleOutline(ctx, cx, cy, rN, layerAlpha, lw, blur, t + cruise + n * 0.22, fxMeta);
         }
 
         if (n % 2 === 0 && rN > baseR * 1.25 && layerAlpha > 0.12) {
@@ -1916,7 +1952,8 @@
     var env = enter * exit;
     if (env <= 0.005) return;
 
-    var dt = t - 3.80;
+    var dtBase = t - 3.80;
+    var cruise = this._cruiseExtra || 0;
     var streaks = this._warpStreaks;
     var streakCount = streaks.length;
     var stops = fxMeta.stops;
@@ -1929,7 +1966,7 @@
     for (var i = 0; i < streakCount; i++) {
       var st = streaks[i];
       var speedMul = st.nearLayer ? 1.24 : 0.88;
-      var cycle = (st.offset + dt * st.speed * 0.95 * speedMul + dt * dt * 0.58) % 1;
+      var cycle = (st.offset + (dtBase + cruise) * st.speed * 0.95 * speedMul + dtBase * dtBase * 0.58 + cruise * 0.76) % 1;
 
       var rHead = lerp(baseR * 1.12, maxDist, Math.pow(cycle, 1.55));
       var baseLen = st.nearLayer ? 38 + 130 * cycle : 16 + 52 * cycle;
@@ -1974,7 +2011,8 @@
     var env = enter * exit;
     if (env <= 0.01) return;
 
-    var dt = t - 3.78;
+    var dtBase = t - 3.78;
+    var cruise = this._cruiseExtra || 0;
     var maxDist = Math.hypot(this.width, this.height) * 0.62;
     var stops = fxMeta.stops;
     var coreRgb = fxMeta.coreRgb || [255, 255, 255];
@@ -1983,7 +2021,7 @@
     ctx.globalCompositeOperation = 'lighter';
     for (var i = 0; i < 20; i++) {
       var sh = this._shards[i];
-      var cycle = (sh.offset + dt * sh.speed * 0.78 + dt * dt * 0.35) % 1;
+      var cycle = (sh.offset + (dtBase + cruise) * sh.speed * 0.78 + dtBase * dtBase * 0.35 + cruise * 0.48) % 1;
       var rPos = lerp(baseR * 1.35, maxDist, Math.pow(cycle, 1.45));
       var alpha = Math.sin(cycle * Math.PI) * 0.68 * env;
       if (alpha <= 0.01) continue;
@@ -2107,16 +2145,18 @@
     // 2. 爆发与流动段: 活体边缘流光 + 5 层玻璃折射柔光星环 + 36 颗景深微尘
     if (t >= 3.74 && t <= 5.36) {
       var dt = t - 3.74;
+      var cruise = this._cruiseExtra || 0;
       var enter = easeOutCubic(clamp(dt / 0.28, 0, 1));
       var exit = 1 - easeInOutCubic(clamp((t - 4.92) / 0.44, 0, 1));
       var env = enter * exit;
       if (env <= 0.005) return;
 
-      this._drawLivingBezelAura(ctx, w, h, t, env * 0.85, fxMeta, Math.min(w, h) * 0.085);
+      this._drawLivingBezelAura(ctx, w, h, t + cruise, env * 0.85, fxMeta, Math.min(w, h) * 0.085);
 
       for (var rIdx = 0; rIdx < 5; rIdx++) {
-        var rAge = dt - rIdx * 0.16;
-        if (rAge <= 0) continue;
+        var rawAge = dt + cruise - rIdx * 0.16;
+        if (rawAge <= 0) continue;
+        var rAge = cruise > 0 ? rawAge % 1.15 : rawAge;
         var ru = clamp(rAge / 1.15, 0, 1);
         var radR = baseR * lerp(1.02, 5.2, easeOutCubic(ru));
         var rAlpha = Math.sin(ru * Math.PI) * 0.34 * exit;
@@ -2127,7 +2167,7 @@
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         traceSparkleClosedPath(ctx, cx, cy, radR);
-        var rGrad = createSparkleOutlineGradient(ctx, fxMeta, cx, cy, radR, 1, t + rIdx * 0.3);
+        var rGrad = createSparkleOutlineGradient(ctx, fxMeta, cx, cy, radR, 1, t + cruise + rIdx * 0.3);
         ctx.strokeStyle = rGrad;
         ctx.globalAlpha = rAlpha * 0.45;
         ctx.lineWidth = lerp(18, 8, ru);
@@ -2140,17 +2180,18 @@
         ctx.restore();
       }
 
+      var dustDt = dt + cruise;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (var d = 0; d < 36; d++) {
         var sh = this._shards[d];
-        var cycle = (sh.offset + dt * 0.36 * sh.speed) % 1;
+        var cycle = (sh.offset + dustDt * 0.36 * sh.speed) % 1;
         var dist = lerp(baseR * 0.9, Math.hypot(w, h) * 0.48, easeOutCubic(cycle));
-        var px = cx + sh.cosA * dist + sh.driftX * dt * 26;
-        var py = cy + sh.sinA * dist + sh.driftY * dt * 32;
+        var px = cx + sh.cosA * dist + sh.driftX * dustDt * 26;
+        var py = cy + sh.sinA * dist + sh.driftY * dustDt * 32;
         var pAlpha = Math.sin(cycle * Math.PI) * 0.45 * env;
         if (pAlpha <= 0.01) continue;
-        var pRgb = lerpRgb(Themes.sampleStopsRGB(stops, sh.colorU + dt * 0.15), coreRgb, 0.45);
+        var pRgb = lerpRgb(Themes.sampleStopsRGB(stops, sh.colorU + dustDt * 0.15), coreRgb, 0.45);
         var pr = (1.6 + sh.sizeMul * 2.4) * (0.6 + 0.6 * cycle);
 
         ctx.fillStyle = Themes.rgbToRgba(pRgb, pAlpha * 0.32);

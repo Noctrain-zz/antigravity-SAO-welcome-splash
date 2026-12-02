@@ -8,6 +8,14 @@ internal sealed class OverlayForm : Form
 {
     private readonly string _pluginRoot;
     private readonly IntPtr _preferredHwnd;
+    private readonly bool _attachWhenWindowAppears;
+    private readonly bool _waitForReady;
+    private readonly DateTime _launchStartUtc = DateTime.UtcNow;
+    private readonly string _readySignalPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "AntigravityWelcomeSplash",
+        "app-ready.signal"
+    );
     private readonly WebView2 _webView;
     private readonly System.Windows.Forms.Timer _syncTimer;
     private readonly System.Windows.Forms.Timer _hardTimeoutTimer;
@@ -19,11 +27,15 @@ internal sealed class OverlayForm : Form
     private bool _clickThrough;
     private bool _perPixelAlphaReady;
     private bool _closing;
+    private DateTime _readyDetectedUtc = DateTime.MinValue;
+    private bool _appReadySent;
 
-    public OverlayForm(string pluginRoot, IntPtr preferredHwnd)
+    public OverlayForm(string pluginRoot, IntPtr preferredHwnd, bool attachWhenWindowAppears = false, bool waitForReady = false)
     {
         _pluginRoot = pluginRoot;
         _preferredHwnd = preferredHwnd;
+        _attachWhenWindowAppears = attachWhenWindowAppears;
+        _waitForReady = waitForReady;
 
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -40,10 +52,10 @@ internal sealed class OverlayForm : Form
         };
         Controls.Add(_webView);
 
-        _syncTimer = new System.Windows.Forms.Timer { Interval = 80 };
+        _syncTimer = new System.Windows.Forms.Timer { Interval = attachWhenWindowAppears ? 30 : 80 };
         _syncTimer.Tick += SyncTimer_Tick;
 
-        _hardTimeoutTimer = new System.Windows.Forms.Timer { Interval = 12000 };
+        _hardTimeoutTimer = new System.Windows.Forms.Timer { Interval = waitForReady ? 20000 : 12000 };
         _hardTimeoutTimer.Tick += (_, _) => SafeClose();
 
         Shown += OverlayForm_Shown;
@@ -117,7 +129,7 @@ internal sealed class OverlayForm : Form
             settings.IsZoomControlEnabled = false;
 
             _webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-            string html = HtmlBuilder.Build(_pluginRoot);
+            string html = HtmlBuilder.Build(_pluginRoot, _waitForReady);
             _webView.NavigateToString(html);
         }
         catch
@@ -131,15 +143,19 @@ internal sealed class OverlayForm : Form
         var target = Win32.FindBestAntigravityWindow(_preferredHwnd);
         if (target != null)
         {
-            _targetHwnd = target.Hwnd;
-            _hasTarget = true;
-            ApplyPhysicalBounds(target.Bounds, Win32.IsZoomed(_targetHwnd));
+            AttachToTarget(target);
             return;
         }
 
         if (initial)
         {
             _hasTarget = false;
+            if (LauncherHelper.TryLoadLastBounds(out var savedBounds, out bool savedZoomed))
+            {
+                ApplyPhysicalBounds(savedBounds, savedZoomed);
+                return;
+            }
+
             var area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 800);
             int w = Math.Min(1040, Math.Max(640, (int)(area.Width * 0.72)));
             int h = Math.Min(680, Math.Max(420, (int)(area.Height * 0.72)));
@@ -148,6 +164,24 @@ internal sealed class OverlayForm : Form
             var fallbackRect = new Win32.RECT { Left = x, Top = y, Right = x + w, Bottom = y + h };
             ApplyPhysicalBounds(fallbackRect, zoomed: false);
         }
+    }
+
+    private void AttachToTarget(Win32.TargetWindowInfo target)
+    {
+        _targetHwnd = target.Hwnd;
+        _hasTarget = true;
+        if (_syncTimer.Interval != 80)
+        {
+            _syncTimer.Interval = 80;
+        }
+        bool zoomed = Win32.IsZoomed(_targetHwnd);
+        ApplyPhysicalBounds(target.Bounds, zoomed);
+        LauncherHelper.SaveLastBounds(target.Bounds, zoomed);
+
+        long creationTicks = Win32.TryGetProcessCreationUtc(target.Pid, out DateTime creationUtc)
+            ? creationUtc.Ticks
+            : 0;
+        PlayHistory.RecordPlayed(target.Pid, target.Hwnd, creationTicks);
     }
 
     private void ApplyPhysicalBounds(Win32.RECT bounds, bool zoomed)
@@ -192,9 +226,54 @@ internal sealed class OverlayForm : Form
         }
     }
 
+    private void CheckAppReadySignal()
+    {
+        if (!_waitForReady || _appReadySent || _webView.CoreWebView2 == null) return;
+
+        try
+        {
+            if (_readyDetectedUtc == DateTime.MinValue)
+            {
+                if (File.Exists(_readySignalPath)
+                    && File.GetLastWriteTimeUtc(_readySignalPath) >= _launchStartUtc.AddSeconds(-1.0))
+                {
+                    _readyDetectedUtc = DateTime.UtcNow;
+                }
+            }
+
+            if (_readyDetectedUtc != DateTime.MinValue
+                && (DateTime.UtcNow - _readyDetectedUtc).TotalMilliseconds >= 350)
+            {
+                _appReadySent = true;
+                _ = _webView.CoreWebView2.ExecuteScriptAsync("window.__SPLASH_NOTIFY_APP_READY__ && window.__SPLASH_NOTIFY_APP_READY__();");
+                Logger.Info($"App ready signal received (+{(DateTime.UtcNow - _launchStartUtc).TotalSeconds:F1}s); releasing SAO warp cruise into reveal.");
+            }
+        }
+        catch
+        {
+            // 忽略信号文件瞬时读写竞争
+        }
+    }
+
     private void SyncTimer_Tick(object? sender, EventArgs e)
     {
-        if (_closing || IsDisposed || !_hasTarget) return;
+        if (_closing || IsDisposed) return;
+
+        CheckAppReadySignal();
+
+        if (!_hasTarget)
+        {
+            if (_attachWhenWindowAppears)
+            {
+                var target = Win32.FindBestAntigravityWindow(_preferredHwnd);
+                if (target != null)
+                {
+                    AttachToTarget(target);
+                    Logger.Info($"Attached zero-daemon overlay to Antigravity window HWND=0x{target.Hwnd.ToInt64():X} PID={target.Pid} ({target.Bounds.Width}x{target.Bounds.Height}).");
+                }
+            }
+            return;
+        }
 
         if (!Win32.IsWindow(_targetHwnd) || !Win32.IsWindowVisible(_targetHwnd) || Win32.IsIconic(_targetHwnd))
         {
@@ -204,7 +283,18 @@ internal sealed class OverlayForm : Form
 
         if (Win32.TryGetExtendedBounds(_targetHwnd, out var rect))
         {
-            ApplyPhysicalBounds(rect, Win32.IsZoomed(_targetHwnd));
+            bool zoomed = Win32.IsZoomed(_targetHwnd);
+            bool changed =
+                rect.Left != _lastBounds.Left ||
+                rect.Top != _lastBounds.Top ||
+                rect.Right != _lastBounds.Right ||
+                rect.Bottom != _lastBounds.Bottom ||
+                zoomed != _lastZoomed;
+            ApplyPhysicalBounds(rect, zoomed);
+            if (changed)
+            {
+                LauncherHelper.SaveLastBounds(rect, zoomed);
+            }
         }
     }
 

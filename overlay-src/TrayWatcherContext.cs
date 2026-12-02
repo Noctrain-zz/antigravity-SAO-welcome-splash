@@ -19,18 +19,21 @@ internal sealed class TrayWatcherContext : ApplicationContext
     private readonly IntPtr _showHook;
     private readonly IntPtr _fgHook;
 
+    private const double FreshLaunchCatchUpWindowSeconds = 3.0;
+
     private DateTime _lastTriggerUtc = DateTime.MinValue;
     private bool _exiting;
 
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr hIcon);
 
-    public TrayWatcherContext(string pluginRoot, EventWaitHandle stopEvent)
+    public TrayWatcherContext(string pluginRoot, EventWaitHandle stopEvent, bool playIfFresh = false)
     {
         _pluginRoot = pluginRoot;
         _stopEvent = stopEvent;
         _selfExe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AntigravitySplashOverlay.exe");
-        _seenHwnds = new HashSet<IntPtr>(Win32.FindAntigravityWindows().Select(w => w.Hwnd));
+        var initialWindows = Win32.FindAntigravityWindows();
+        _seenHwnds = new HashSet<IntPtr>(initialWindows.Select(w => w.Hwnd));
 
         (_customIcon, _customIconHandle) = CreateSparkleTrayIcon();
 
@@ -92,7 +95,45 @@ internal sealed class TrayWatcherContext : ApplicationContext
         };
         _trimTimer.Start();
 
-        Logger.Info($"TrayWatcher started (event-hook mode). Initial visible Antigravity windows: {_seenHwnds.Count}");
+        Logger.Info($"TrayWatcher started (event-hook mode, playIfFresh={playIfFresh}). Initial visible Antigravity windows: {_seenHwnds.Count}");
+
+        if (playIfFresh && initialWindows.Count > 0)
+        {
+            TryCatchUpFreshLaunch(initialWindows);
+        }
+    }
+
+    private void TryCatchUpFreshLaunch(List<Win32.TargetWindowInfo> initialWindows)
+    {
+        var candidate = initialWindows
+            .OrderByDescending(w => w.IsChromeWidget ? 1 : 0)
+            .ThenByDescending(w => w.Area)
+            .FirstOrDefault();
+        if (candidate == null) return;
+
+        if (!Win32.TryGetProcessCreationUtc(candidate.Pid, out DateTime creationUtc))
+        {
+            Logger.Info($"Skipped startup catch-up: failed to query process creation time for PID={candidate.Pid}");
+            return;
+        }
+
+        double ageSeconds = (DateTime.UtcNow - creationUtc).TotalSeconds;
+        if (ageSeconds < -5.0 || ageSeconds > FreshLaunchCatchUpWindowSeconds)
+        {
+            Logger.Info($"Skipped startup catch-up: Antigravity PID={candidate.Pid} HWND=0x{candidate.Hwnd.ToInt64():X} age={ageSeconds:F1}s > {FreshLaunchCatchUpWindowSeconds:F0}s.");
+            return;
+        }
+
+        if (PlayHistory.HasPlayed(candidate.Pid, candidate.Hwnd, creationUtc.Ticks))
+        {
+            Logger.Info($"Skipped startup catch-up: Antigravity PID={candidate.Pid} HWND=0x{candidate.Hwnd.ToInt64():X} already played.");
+            return;
+        }
+
+        _lastTriggerUtc = DateTime.UtcNow;
+        PlayHistory.RecordPlayed(candidate.Pid, candidate.Hwnd, creationUtc.Ticks);
+        Logger.Info($"Catch-up triggered for freshly launched Antigravity window HWND=0x{candidate.Hwnd.ToInt64():X} PID={candidate.Pid} (age={ageSeconds:F1}s) Class={candidate.ClassName} Title=\"{candidate.Title}\" ({candidate.Bounds.Width}x{candidate.Bounds.Height}).");
+        TriggerPlay(candidate.Hwnd);
     }
 
     private void OnWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
@@ -142,22 +183,39 @@ internal sealed class TrayWatcherContext : ApplicationContext
             if ((DateTime.UtcNow - _lastTriggerUtc).TotalSeconds >= 4.0)
             {
                 _lastTriggerUtc = DateTime.UtcNow;
-                Logger.Info($"Detected new Antigravity window HWND=0x{newMain.Hwnd.ToInt64():X} Class={newMain.ClassName} Title=\"{newMain.Title}\" ({newMain.Bounds.Width}x{newMain.Bounds.Height}); triggering overlay.");
-                TriggerPlay(newMain.Hwnd);
+                bool hasCreation = Win32.TryGetProcessCreationUtc(newMain.Pid, out DateTime creationUtc);
+                long creationTicks = hasCreation ? creationUtc.Ticks : 0;
+                PlayHistory.RecordPlayed(newMain.Pid, newMain.Hwnd, creationTicks);
+
+                bool waitForReady = false;
+                if (hasCreation && (DateTime.UtcNow - creationUtc).TotalSeconds < 6.0)
+                {
+                    string signalPath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "AntigravityWelcomeSplash",
+                        "app-ready.signal"
+                    );
+                    bool alreadyReady = File.Exists(signalPath) && File.GetLastWriteTimeUtc(signalPath) >= creationUtc;
+                    waitForReady = !alreadyReady;
+                }
+
+                Logger.Info($"Detected new Antigravity window HWND=0x{newMain.Hwnd.ToInt64():X} Class={newMain.ClassName} Title=\"{newMain.Title}\" ({newMain.Bounds.Width}x{newMain.Bounds.Height}, waitForReady={waitForReady}); triggering overlay.");
+                TriggerPlay(newMain.Hwnd, waitForReady);
             }
         }
     }
 
-    private void TriggerPlay(IntPtr targetHwnd)
+    private void TriggerPlay(IntPtr targetHwnd, bool waitForReady = false)
     {
         try
         {
             string hwndArg = targetHwnd != IntPtr.Zero ? $"--hwnd {targetHwnd.ToInt64()} " : string.Empty;
+            string readyArg = waitForReady ? "--wait-for-ready " : string.Empty;
             string cleanRoot = _pluginRoot.TrimEnd('\\', '/');
             Process.Start(new ProcessStartInfo
             {
                 FileName = _selfExe,
-                Arguments = $"--play-now {hwndArg}--plugin-root \"{cleanRoot}\"",
+                Arguments = $"--play-now {hwndArg}{readyArg}--plugin-root \"{cleanRoot}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
             });

@@ -28,7 +28,8 @@ const DEFAULT_CONFIG = {
   },
   pacingMode: 'full',
   warpStyle: 'hyper-burst',
-  revealStyle: 'supernova-bloom'
+  revealStyle: 'supernova-bloom',
+  launchMode: 'zero-daemon'
 };
 
 const ALLOWED_STAR_THEMES = new Set([
@@ -41,6 +42,7 @@ const ALLOWED_STAR_THEMES = new Set([
 const ALLOWED_PACING = new Set(['full', 'fast', 'smart']);
 const ALLOWED_WARP_STYLES = new Set(['hyper-burst', 'liquid-aura']);
 const ALLOWED_REVEAL_STYLES = new Set(['supernova-bloom', 'bezel-wash', 'classic-fade']);
+const ALLOWED_LAUNCH_MODES = new Set(['zero-daemon', 'watcher']);
 
 function sanitizeConfig(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -72,6 +74,10 @@ function sanitizeConfig(raw) {
     ? src.revealStyle
     : DEFAULT_CONFIG.revealStyle;
 
+  const launchMode = ALLOWED_LAUNCH_MODES.has(src.launchMode)
+    ? src.launchMode
+    : DEFAULT_CONFIG.launchMode;
+
   return {
     nickname: typeof src.nickname === 'string' ? src.nickname.trim().slice(0, 24) : DEFAULT_CONFIG.nickname,
     starTheme,
@@ -84,7 +90,8 @@ function sanitizeConfig(raw) {
     },
     pacingMode,
     warpStyle,
-    revealStyle
+    revealStyle,
+    launchMode
   };
 }
 
@@ -167,34 +174,94 @@ async function getOverlayStatusAsync() {
 }
 
 let ensureWatcherPromise = null;
-function ensureOverlayWatcherRunningAsync() {
+function ensureOverlayWatcherRunningAsync(options = {}) {
   if (!existsSync(OVERLAY_EXE_PATH)) {
     return Promise.resolve({ available: false, watcherRunning: false, autostartEnabled: false });
   }
   if (ensureWatcherPromise) return ensureWatcherPromise;
+  const playIfFresh = Boolean(options && options.playIfFresh);
   ensureWatcherPromise = (async () => {
     try {
-      const st = await getOverlayStatusAsync();
-      if (!st.autostartEnabled) {
-        await execFileAsync(OVERLAY_EXE_PATH, ['--enable-autostart', '--plugin-root', PLUGIN_ROOT], {
-          windowsHide: true,
-          timeout: 4000
-        });
-      }
-      if (!st.watcherRunning) {
-        await execFileAsync(OVERLAY_EXE_PATH, ['--start-watcher', '--plugin-root', PLUGIN_ROOT], {
-          windowsHide: true,
-          timeout: 5000
-        });
-      }
+      const cliArgs = ['--ensure-watcher'];
+      if (playIfFresh) cliArgs.push('--play-if-fresh');
+      cliArgs.push('--plugin-root', PLUGIN_ROOT);
+
+      const { stdout } = await execFileAsync(OVERLAY_EXE_PATH, cliArgs, {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 5000
+      });
+      const parsed = JSON.parse((stdout || '').trim() || '{}');
+      return {
+        available: true,
+        watcherRunning: Boolean(parsed.watcherRunning),
+        autostartEnabled: Boolean(parsed.autostartEnabled)
+      };
     } catch {
-      // 交由下方状态读取返回最新实况
+      return getOverlayStatusAsync();
     } finally {
       ensureWatcherPromise = null;
     }
-    return getOverlayStatusAsync();
   })();
   return ensureWatcherPromise;
+}
+
+async function disableWatcherModeAsync() {
+  if (!existsSync(OVERLAY_EXE_PATH)) {
+    return { available: false, watcherRunning: false, autostartEnabled: false };
+  }
+  try {
+    const { stdout } = await execFileAsync(
+      OVERLAY_EXE_PATH,
+      ['--disable-watcher-mode', '--plugin-root', PLUGIN_ROOT],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 5000
+      }
+    );
+    const parsed = JSON.parse((stdout || '').trim() || '{}');
+    return {
+      available: true,
+      watcherRunning: Boolean(parsed.watcherRunning),
+      autostartEnabled: Boolean(parsed.autostartEnabled)
+    };
+  } catch {
+    return getOverlayStatusAsync();
+  }
+}
+
+async function createLaunchShortcutAsync() {
+  if (!existsSync(OVERLAY_EXE_PATH)) {
+    return { ok: false, error: '未找到 AntigravitySplashOverlay.exe' };
+  }
+  try {
+    const { stdout } = await execFileAsync(
+      OVERLAY_EXE_PATH,
+      ['--create-shortcut', '--plugin-root', PLUGIN_ROOT],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 5000
+      }
+    );
+    const parsed = JSON.parse((stdout || '').trim() || '{}');
+    return {
+      ok: Boolean(parsed.ok),
+      shortcutPath: parsed.shortcutPath || '',
+      antigravityPath: parsed.antigravityPath || '',
+      error: parsed.error || ''
+    };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : '创建快捷方式失败' };
+  }
+}
+
+function syncLaunchModeAsync(launchMode) {
+  if (launchMode === 'watcher') {
+    return ensureOverlayWatcherRunningAsync({ playIfFresh: false });
+  }
+  return disableWatcherModeAsync();
 }
 
 function buildPanelHtml() {
@@ -542,6 +609,11 @@ function buildPanelHtml() {
     background: rgba(98,150,234,0.22);
     color: #ffffff;
   }
+  .shortcut-btn {
+    width: 100%;
+    margin-top: 2px;
+    justify-content: center;
+  }
   .drawer-footer {
     padding: 12px 16px;
     border-top: 1px solid rgba(255,255,255,0.08);
@@ -731,6 +803,16 @@ function buildPanelHtml() {
           <button class="pacing-btn" type="button" data-reveal="classic-fade">柔光淡出</button>
         </div>
       </div>
+
+      <div class="group">
+        <div class="label">冷启动触发模式</div>
+        <div id="launch-mode-row" class="pacing-row" style="grid-template-columns:repeat(2,1fr)">
+          <button class="pacing-btn active" type="button" data-launch-mode="zero-daemon">零常驻模式</button>
+          <button class="pacing-btn" type="button" data-launch-mode="watcher">后台监听模式</button>
+        </div>
+        <div id="launch-mode-hint" class="hint">0 后台进程、0 托盘图标、0 开机自启。通过桌面快捷方式 0 延迟先播动画并拉起 Antigravity，播完自动退出。</div>
+        <button id="create-shortcut-btn" class="btn shortcut-btn" type="button">生成桌面极速启动快捷方式</button>
+      </div>
     </div>
 
     <div class="drawer-footer">
@@ -798,6 +880,9 @@ function buildPanelHtml() {
   var pacingRow = document.getElementById('pacing-row');
   var warpRow = document.getElementById('warp-row');
   var revealRow = document.getElementById('reveal-row');
+  var launchModeRow = document.getElementById('launch-mode-row');
+  var launchModeHint = document.getElementById('launch-mode-hint');
+  var createShortcutBtn = document.getElementById('create-shortcut-btn');
   var statusBar = document.getElementById('status-bar');
 
   // MCP Apps JSON-RPC 通信层
@@ -955,6 +1040,18 @@ function buildPanelHtml() {
       var rs = rBtns[ri].getAttribute('data-reveal');
       rBtns[ri].classList.toggle('active', rs === draftConfig.revealStyle);
     }
+    var lmBtns = launchModeRow.querySelectorAll('.pacing-btn');
+    for (var li = 0; li < lmBtns.length; li++) {
+      var lm = lmBtns[li].getAttribute('data-launch-mode');
+      lmBtns[li].classList.toggle('active', lm === draftConfig.launchMode);
+    }
+    if (draftConfig.launchMode === 'watcher') {
+      launchModeHint.textContent = '轻量事件钩子托盘常驻（约 5MB 内存、0% CPU），从桌面/任务栏/命令行任意入口打开 Antigravity 自动触发。';
+      createShortcutBtn.style.display = 'none';
+    } else {
+      launchModeHint.textContent = '0 后台进程、0 托盘图标、0 开机自启。通过桌面快捷方式 0 延迟先播动画并拉起 Antigravity，播完自动退出。';
+      createShortcutBtn.style.display = 'inline-flex';
+    }
     renderPresets();
   }
 
@@ -1013,7 +1110,11 @@ function buildPanelHtml() {
         currentConfig = Themes.resolveConfig(res.structuredContent.config);
         syncChrome(currentConfig);
       }
-      setStatus('配置已保存！下次启动 Antigravity 将自动生效。');
+      var msg =
+        res && res.content && res.content[0] && res.content[0].text
+          ? res.content[0].text
+          : '配置已保存！下次启动 Antigravity 将自动生效。';
+      setStatus(msg);
     }).catch(function () {
       setStatus('本地已更新视图；若需持久保存请在 Antigravity 中点击保存。');
     });
@@ -1092,6 +1193,28 @@ function buildPanelHtml() {
       previewDraft();
     };
   });
+  launchModeRow.querySelectorAll('.pacing-btn').forEach(function (btn) {
+    btn.onclick = function () {
+      draftConfig.launchMode = btn.getAttribute('data-launch-mode');
+      syncDrawerUi();
+    };
+  });
+  createShortcutBtn.onclick = function () {
+    setStatus('正在生成桌面快捷方式...');
+    if (!hasParentBridge) {
+      setStatus('请在 Antigravity 插件面板内点击以生成桌面快捷方式。');
+      return;
+    }
+    callTool('create_launch_shortcut', {}).then(function (res) {
+      var text =
+        res && res.content && res.content[0] && res.content[0].text
+          ? res.content[0].text
+          : '桌面快捷方式已生成：Antigravity (Link Start).lnk';
+      setStatus(text);
+    }).catch(function () {
+      setStatus('生成桌面快捷方式失败，请确认插件二进制完整。');
+    });
+  };
 
   splashStage.addEventListener('click', function () {
     if (skipHint) skipHint.style.opacity = '0';
@@ -1167,7 +1290,7 @@ function buildPanelHtml() {
     sendRpc('ui/initialize', {
       protocolVersion: '2025-11-21',
       appCapabilities: {},
-      appInfo: { name: 'Antigravity SAO Welcome Splash', version: '1.5.0' }
+      appInfo: { name: 'Antigravity SAO Welcome Splash', version: '1.6.0' }
     }).then(function () {
       sendNotify('ui/notifications/initialized', {});
       return callTool('get_splash_config', {});
@@ -1230,17 +1353,38 @@ const TOOLS = [
         customColors: { type: 'object' },
         pacingMode: { type: 'string' },
         warpStyle: { type: 'string' },
-        revealStyle: { type: 'string' }
+        revealStyle: { type: 'string' },
+        launchMode: { type: 'string' }
       }
     },
     _meta: { ui: { visibility: ['model', 'app'] } }
+  },
+  {
+    name: 'create_launch_shortcut',
+    title: 'Create Launch Shortcut',
+    description: 'Create an independent desktop shortcut for Zero-Daemon Mode (Antigravity (Link Start).lnk).',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    _meta: { ui: { visibility: ['model', 'app'] } }
   }
 ];
+
+function writeAppReadySignal() {
+  try {
+    const localAppData = process.env.LOCALAPPDATA || '';
+    if (!localAppData) return;
+    const dir = join(localAppData, 'AntigravityWelcomeSplash');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'app-ready.signal'), String(Date.now()), 'utf8');
+  } catch {
+    // 忽略就绪信号写入异常
+  }
+}
 
 async function handleRequest(msg) {
   const { id, method, params } = msg;
 
   if (method === 'initialize') {
+    writeAppReadySignal();
     return {
       jsonrpc: '2.0',
       id,
@@ -1252,7 +1396,7 @@ async function handleRequest(msg) {
         },
         serverInfo: {
           name: 'antigravity-sao-welcome-splash-studio',
-          version: '1.5.0'
+          version: '1.6.0'
         }
       }
     };
@@ -1334,13 +1478,32 @@ async function handleRequest(msg) {
     if (name === 'save_splash_config') {
       const current = readSplashConfig();
       const updated = writeSplashConfig({ ...current, ...args });
-      ensureOverlayWatcherRunningAsync().catch(() => {});
+      await syncLaunchModeAsync(updated.launchMode).catch(() => {});
+      const modeText =
+        updated.launchMode === 'watcher'
+          ? '配置已保存！后台冷启动监听已开启，下次打开 Antigravity 将自动播放。'
+          : '配置已保存！已切换为零常驻模式（后台监听与开机自启已清理）。';
       return {
         jsonrpc: '2.0',
         id,
         result: {
-          content: [{ type: 'text', text: '配置已保存！下次启动 Antigravity 将自动按新配置播放。' }],
+          content: [{ type: 'text', text: modeText }],
           structuredContent: { config: updated }
+        }
+      };
+    }
+
+    if (name === 'create_launch_shortcut') {
+      const res = await createLaunchShortcutAsync();
+      const summary = res.ok
+        ? `已生成桌面极速启动快捷方式：${res.shortcutPath}`
+        : `生成快捷方式失败：${res.error || '未知错误'}`;
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          content: [{ type: 'text', text: summary }],
+          structuredContent: res
         }
       };
     }
@@ -1365,6 +1528,14 @@ async function handleRequest(msg) {
 // 同时兼容 Content-Length LSP 帧与标准 JSONL 行协议
 let buffer = Buffer.alloc(0);
 let useContentLength = false;
+let pendingRequests = 0;
+let stdinEnded = false;
+
+function maybeExitOnStdinEnd() {
+  if (stdinEnded && pendingRequests === 0) {
+    process.exit(0);
+  }
+}
 
 function sendResponse(obj) {
   if (!obj) return;
@@ -1398,7 +1569,12 @@ async function processBuffer() {
       try {
         const msg = JSON.parse(body);
         if (msg.id !== undefined) {
-          sendResponse(await handleRequest(msg));
+          pendingRequests++;
+          try {
+            sendResponse(await handleRequest(msg));
+          } finally {
+            pendingRequests--;
+          }
         }
       } catch {
         // 忽略非法 JSON
@@ -1412,13 +1588,19 @@ async function processBuffer() {
       try {
         const msg = JSON.parse(line);
         if (msg.id !== undefined) {
-          sendResponse(await handleRequest(msg));
+          pendingRequests++;
+          try {
+            sendResponse(await handleRequest(msg));
+          } finally {
+            pendingRequests--;
+          }
         }
       } catch {
         // 忽略非法 JSON
       }
     }
   }
+  maybeExitOnStdinEnd();
 }
 
 process.stdin.on('data', (chunk) => {
@@ -1427,10 +1609,16 @@ process.stdin.on('data', (chunk) => {
 });
 
 process.stdin.on('end', () => {
-  process.exit(0);
+  stdinEnded = true;
+  maybeExitOnStdinEnd();
 });
 
-// 默认启用：只要已安装启用本插件，非阻塞确保登录自启与脱离客户端进程树的星光托盘守护处于运行状态
+// 根据用户配置的 launchMode 按需同步守护进程（零常驻模式不强行拉起后台或注册自启）
 setTimeout(() => {
-  ensureOverlayWatcherRunningAsync().catch(() => {});
-}, 150);
+  const cfg = readSplashConfig();
+  if (cfg.launchMode === 'watcher') {
+    ensureOverlayWatcherRunningAsync({ playIfFresh: true }).catch(() => {});
+  } else {
+    disableWatcherModeAsync().catch(() => {});
+  }
+}, 20);

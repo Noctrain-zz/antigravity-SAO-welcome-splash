@@ -75,7 +75,7 @@ internal static class HtmlBuilder
         return JsonSerializer.Serialize(clean).Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string Build(string pluginRoot)
+    public static string Build(string pluginRoot, bool waitForReady = false)
     {
         string themesJs = ReadAsset(pluginRoot, Path.Combine("launcher", "themes.js"))
             .Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
@@ -84,6 +84,7 @@ internal static class HtmlBuilder
         string splashJs = ReadAsset(pluginRoot, Path.Combine("launcher", "splashAnimation.js"))
             .Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase);
         string configJson = ReadCleanConfigJson(pluginRoot);
+        string waitFlag = waitForReady ? "true" : "false";
 
         return $@"<!DOCTYPE html>
 <html lang=""zh-CN"">
@@ -193,6 +194,8 @@ internal static class HtmlBuilder
     config: cfg,
     forcePacing: params.get('pacing') || null,
     ignoreReducedMotion: !isNaN(seekTime),
+    waitForReady: {waitFlag},
+    maxHoldSeconds: 8.0,
     onRevealProgress: function (reveal) {{
       if (skipHint && reveal > 0.08) {{
         skipHint.style.opacity = String(Math.max(0, 1 - reveal * 2.4).toFixed(3));
@@ -229,6 +232,10 @@ internal static class HtmlBuilder
       triggerSkip();
     }}
   }});
+
+  window.__SPLASH_NOTIFY_APP_READY__ = function () {{
+    engine.notifyAppReady();
+  }};
 
   var resizeTimer = null;
   function handleResize() {{

@@ -248,7 +248,8 @@
       customColors: Object.assign({}, DEFAULT_CUSTOM_COLORS),
       pacingMode: 'full',
       warpStyle: 'hyper-burst',
-      revealStyle: 'supernova-bloom'
+      revealStyle: 'supernova-bloom',
+      launchMode: 'zero-daemon'
     };
   }
 
@@ -273,6 +274,9 @@
     }
     if (['supernova-bloom', 'bezel-wash', 'classic-fade'].indexOf(merged.revealStyle) === -1) {
       merged.revealStyle = 'supernova-bloom';
+    }
+    if (['zero-daemon', 'watcher'].indexOf(merged.launchMode) === -1) {
+      merged.launchMode = 'zero-daemon';
     }
     return merged;
   }

@@ -8,12 +8,12 @@
 
 **English (Current)** | [简体中文](./docs/README.zh-CN.md)
 
-Single-stroke cursive calligraphy · *Link Start!* prism tunnel (`Hyper-Burst` / `Liquid Aura`) · Per-pixel DWM window reveals · Live split-pane studio · Zero-jank Windows tray watcher
+Single-stroke cursive calligraphy · *Link Start!* prism tunnel (`Hyper-Burst` / `Liquid Aura`) · Per-pixel DWM window reveals · Live split-pane studio · Zero-daemon launcher or ~5 MB tray watcher
 
 [**Watch Link Start Demo**](#link-start-live-demo) · [**Screenshots**](#screenshots) · [**5-Stage Ritual**](#the-5-stage-link-start-ritual) · [**Architecture**](#zero-invasive-security-architecture) · [**Quick Start**](#quick-start) · [**Changelog**](./CHANGELOG.md)
 
 <p>
-  <img src="https://img.shields.io/badge/Version-1.5.0-0f172a?style=flat-square" alt="Version 1.5.0" />
+  <img src="https://img.shields.io/badge/Version-1.6.0-0f172a?style=flat-square" alt="Version 1.6.0" />
   <img src="https://img.shields.io/badge/Inspired%20by-SAO%20Link%20Start!-6366f1?style=flat-square" alt="Inspired by SAO Link Start" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-1e293b?style=flat-square" alt="Platform Windows" />
   <img src="https://img.shields.io/badge/Overlay-.NET%208%20WinForms%20%2B%20WebView2-2563eb?style=flat-square" alt="Overlay Stack" />
@@ -48,6 +48,9 @@ Most desktop IDEs pop open into a cold static frame. Inspired by the dive sequen
 - **Per-Pixel DWM True Transparency (`Supernova Bloom` / `Bezel Wash` / `Classic Fade`)**: Built on `DwmExtendFrameIntoClientArea(-1)` + transparent WebView2 compositing (`REVEAL:<progress>`), letting the live Antigravity workspace shine directly through the dissolving starlight and ember streaks with automatic `WS_EX_TRANSPARENT` click-through.
 - **Single-Stroke Cursive Calligraphy**: Powered by `PacificoSLO` (94-character single-line cubic Bézier outlines) with optical kerning, C¹ tangent ligature bridges, prebaked `Path2D` ribbons, and a 3-pass neon glow (writes `"Welcome"`, custom English cursive nicknames, or CJK light-painting fallback).
 - **Live Split-Pane Studio & Instant Preview**: Open **Welcome Splash** from the sidebar (`open_splash_settings`). Every change to theme, warp style, reveal transition, pacing, or nickname immediately replays in the left preview stage while keeping the right control drawer open.
+- **Dual Launch Modes (`Zero-Daemon` Default vs `Watcher`)**: Prefer zero background processes, zero tray icons, and zero login autostart? Use **Zero-Daemon Mode** with an independent desktop shortcut (`Antigravity (Link Start).lnk`) created right from the Studio drawer — it exits cleanly after playback. Prefer triggering from the taskbar, Start Menu, or CLI? Switch to **Watcher Mode** (`~5 MB` idle RAM, `0%` CPU) with one click.
+- **Adaptive Loading-Aware *Link Start!* Warp Cruise**: During cold launches (`--launch` or `--wait-for-ready`), the engine cruises smoothly inside the 60fps *Link Start!* warp tunnel (`hyper-burst` or `liquid-aura`) until Antigravity finishes loading and writes `app-ready.signal` on MCP `initialize`, then opens directly onto your ready workspace (capped at 8s max hold, instant click/`Space`/`Esc` skip anytime).
+- **Universal Ecosystem Compatibility**: Zero-Daemon launches dynamically scan official `Antigravity.lnk` shortcuts (Start Menu, Taskbar, Desktop) newest-first and merge any extra flags plus direct passthrough CLI arguments/dropped workspace folders (`LauncherHelper`), so sibling Antigravity plugins installed before or after work identically without editing your original shortcuts.
 - **Zero-Invasive & IME-Safe by Design**: Never touches Antigravity's installation folder, ASAR archives, or CDP debug ports. Strict 6-layer `Chrome_WidgetWin_1` main-window filtering and non-`HWND_TOPMOST` Z-order placement ensure IME candidate popups (e.g., Sogou IME) and other desktop apps are never covered or falsely triggered.
 
 ---
@@ -110,10 +113,15 @@ Antigravity.exe (Host Untouched — 0 ASAR edits, 0 CDP ports)
    │
    ├─► MCP Server (server/mcp-server.mjs)
    │     ├─ Single sidebar entrypoint: open_splash_settings (ui://welcome-splash/panel.html)
-   │     ├─ Tools: open_splash_settings, get_splash_config, save_splash_config
-   │     └─ Async non-blocking startup watcher check (instant first-run handshake)
+   │     ├─ Tools: open_splash_settings, get_splash_config, save_splash_config, create_launch_shortcut
+   │     └─ Writes app-ready.signal on initialize & syncs launchMode without forced daemon revival
    │
-   └─► Tray Watcher (overlay/AntigravitySplashOverlay.exe --watch, ~3–12 MB idle)
+   ├─► Zero-Daemon Mode (Default — overlay/AntigravitySplashOverlay.exe --launch, 0 idle procs)
+   │     ├─ Native Shell COM shortcut "Antigravity (Link Start).lnk" (never alters official shortcuts)
+   │     ├─ Dynamically merges flags across official Antigravity.lnk files + CLI passthrough args
+   │     └─ Cruises at 60fps in SAO warp until app-ready.signal, reveals window, and exits cleanly
+   │
+   └─► Optional Watcher Mode (overlay/AntigravitySplashOverlay.exe --watch, ~5 MB idle / 0% CPU)
          ├─ Detached via Explorer Shell COM (ShellExecute) — survives host restarts
          ├─ Event-driven SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND)
          ├─ 6-layer main-window filter (Chrome_WidgetWin_1, zero GW_OWNER, non-tool, >= 480x320, non-DevTools)
@@ -141,9 +149,9 @@ Antigravity.exe (Host Untouched — 0 ASAR edits, 0 CDP ports)
    ```
    *(Keep only one copy of this plugin inside `%USERPROFILE%\.gemini\config\plugins\` to avoid duplicate entries.)*
 2. Open **Plugins / Customizations** in Antigravity and enable **Antigravity SAO Welcome Splash**.
-   - On first activation, the MCP server asynchronously registers login autostart (`HKCU\...\Run`) and launches the background tray watcher icon.
-3. Open **Welcome Splash** from the Antigravity sidebar, click **「个性化设置」** to preview themes, *Link Start!* warp styles, and reveal transitions live on the left canvas, then click **「保存配置」**.
-4. Launch or restart Antigravity anytime to trigger the transparent *Link Start!* sequence over your main window.
+3. Open **Welcome Splash** from the Antigravity sidebar and click **「个性化设置」** to preview themes, *Link Start!* warp styles, and reveal transitions live on the left canvas:
+   - **Zero-Daemon Mode *(Default — 0 background processes, 0 autostart)***: Click **「生成桌面极速启动快捷方式」** in the drawer (or run `create_launch_shortcut`) to create `Antigravity (Link Start).lnk` on your Desktop, then click **「保存配置」**. Launch Antigravity from that desktop shortcut anytime for a 0ms loading-synced *Link Start!* dive with zero resident processes.
+   - **Watcher Mode *(Optional)*:** Toggle **「后台监听模式」** in the drawer and click **「保存配置」** to run the ~5 MB event-driven tray watcher if you want launches from the Start Menu, taskbar, or CLI to auto-trigger the overlay too.
 
 ---
 
@@ -164,7 +172,8 @@ Runtime settings are saved to `config.json` (gitignored). See [`config.example.j
   },
   "pacingMode": "full",
   "warpStyle": "hyper-burst",
-  "revealStyle": "supernova-bloom"
+  "revealStyle": "supernova-bloom",
+  "launchMode": "zero-daemon"
 }
 ```
 
@@ -177,12 +186,13 @@ Runtime settings are saved to `config.json` (gitignored). See [`config.example.j
 | `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart` | `"full"` |
 | `warpStyle` | `hyper-burst` \| `liquid-aura` | `"hyper-burst"` |
 | `revealStyle` | `supernova-bloom` \| `bezel-wash` \| `classic-fade` | `"supernova-bloom"` |
+| `launchMode` | `zero-daemon` \| `watcher` | `"zero-daemon"` |
 
 ---
 
 ## Building from Source
 
-Stop the running watcher first to release file locks, build in `Release`, and restart the watcher:
+Stop any running watcher first to release file locks, build in `Release`, and optionally re-start watcher mode:
 
 ```powershell
 $root = "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
@@ -190,24 +200,20 @@ $exe  = "$root\overlay\AntigravitySplashOverlay.exe"
 
 Start-Process $exe -ArgumentList '--stop-watcher' -Wait -NoNewWindow
 dotnet build "$root\overlay-src\AntigravitySplashOverlay.csproj" -c Release -o "$root\overlay"
-Start-Process $exe -ArgumentList '--start-watcher','--plugin-root',$root -Wait -NoNewWindow
-& $exe --status
+Get-ChildItem "$root\overlay" -Include *.pdb,*.xml -Recurse | Remove-Item -Force
 ```
 
 ---
 
 ## Stopping & Uninstalling
 
-1. **Stop the tray watcher**: Right-click the blue starlight tray icon and choose **Exit**, or run:
+1. **Switch to Zero-Daemon or stop watcher + autostart cleanly**:
+   Switch to **「零常驻模式」** and save in the Studio panel, or run:
    ```powershell
-   .\overlay\AntigravitySplashOverlay.exe --stop-watcher
+   .\overlay\AntigravitySplashOverlay.exe --disable-watcher-mode --plugin-root "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
    ```
-2. **Remove autostart & uninstall cleanly**:
-   ```powershell
-   .\overlay\AntigravitySplashOverlay.exe --stop-watcher
-   .\overlay\AntigravitySplashOverlay.exe --disable-autostart
-   ```
-   Then remove the plugin folder from `%USERPROFILE%\.gemini\config\plugins\`.
+   *(Or use `--stop-watcher` and `--disable-autostart` individually.)*
+2. Remove the optional `Antigravity (Link Start).lnk` from your Desktop (if created) and delete the plugin folder from `%USERPROFILE%\.gemini\config\plugins\`.
 
 ---
 

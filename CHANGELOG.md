@@ -4,6 +4,28 @@ All notable changes to **Antigravity SAO Welcome Splash** (`antigravity-SAO-welc
 
 ---
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- **Zero-Daemon Mode (`launchMode: "zero-daemon"`, Default) & Independent Desktop Launcher**:
+  - Play the transparent *Link Start!* startup overlay with **0 background processes, 0 tray icons, and 0 login autostart entries** by launching via an independent desktop shortcut (`Antigravity (Link Start).lnk`) generated via native Shell COM (`IShellLinkW` / `IPersistFile`, inheriting Antigravity's native icon).
+  - Pre-window alignment restores `%LOCALAPPDATA%\AntigravityWelcomeSplash\last-bounds.json` (with multi-monitor bounds validation) and locks onto `Antigravity.exe` at `30ms` polling as soon as the main window appears, then exits completely after reveal completion.
+  - Added CLI flags `--launch`, `--create-shortcut`, `--disable-watcher-mode`, and `--inspect-launch`, plus the `create_launch_shortcut` MCP tool.
+- **Adaptive Loading-Aware SAO Warp Cruise (`--wait-for-ready`)**:
+  - Added C¹-continuous 60fps warp cruise holding at `t = 4.46s` (supporting both `hyper-burst` and `liquid-aura` styles, capped at `8.0s` max hold with instant click/`Space`/`Esc` skip preserved) until Antigravity finishes booting and `mcp-server.mjs` writes `app-ready.signal` on `initialize`, releasing smoothly into the window reveal curtain.
+- **Multi-Shortcut Dynamic Argument Merging & CLI Passthrough**:
+  - `LauncherHelper.ResolveAntigravityLaunchSpec()` dynamically scans official `Antigravity.lnk` locations (Start Menu, Taskbar, Desktop) at launch time (newest-first priority with anti-recursion protection) and merges unique flags plus direct passthrough CLI arguments or dropped workspace folders (`ExtractPassthroughArgs`), preserving full compatibility with sibling Antigravity plugins installed before or after (e.g., `obsidian-prism`, `usage-monitor`).
+- **Dual-Mode Studio Controls & Clean Mode Respect**:
+  - Added a `launchMode` selector (`zero-daemon` vs `watcher`) and **Create Desktop Shortcut** action button inside the Studio drawer.
+  - Added persistent 24h `PlayHistory` deduplication and composite `--ensure-watcher` bootstrap for optional `watcher` mode.
+
+### Fixed & Improved
+- Respects user preference in `zero-daemon` mode without forcibly reviving the tray watcher or re-writing `HKCU\...\Run`.
+- Tightened optional watcher startup catch-up window from `45s` to `3s` to eliminate awkward late overlays on long-running sessions.
+- Tracked in-flight async MCP stdio requests cleanly in `mcp-server.mjs` before exiting on `stdin` EOF.
+
+---
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

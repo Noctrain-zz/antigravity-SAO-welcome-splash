@@ -10,5 +10,6 @@
   },
   "pacingMode": "full",
   "warpStyle": "hyper-burst",
-  "revealStyle": "supernova-bloom"
+  "revealStyle": "supernova-bloom",
+  "launchMode": "zero-daemon"
 }

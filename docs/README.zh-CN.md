@@ -8,12 +8,12 @@
 
 [English](../README.md) | **简体中文（当前）**
 
-单线连笔书法 · *Link Start!* 棱光穿梭隧道（星爆跃迁 / 液态流光）· DWM 逐像素破幕显露 · 左右分栏实时预览工作台 · 低内存托盘守护
+单线连笔书法 · *Link Start!* 棱光穿梭隧道（星爆跃迁 / 液态流光）· DWM 逐像素破幕显露 · 左右分栏实时预览工作台 · 零常驻极速启动或 ~5 MB 轻量托盘守护
 
 [**动态演示预览**](#link-start-动态演示) · [**效果截图**](#效果截图) · [**五阶段启动仪式**](#五阶段-link-start-启动仪式) · [**零侵入安全架构**](#零侵入安全架构) · [**快速开始**](#快速开始) · [**更新日志**](../CHANGELOG.md)
 
 <p>
-  <img src="https://img.shields.io/badge/Version-1.5.0-0f172a?style=flat-square" alt="Version 1.5.0" />
+  <img src="https://img.shields.io/badge/Version-1.6.0-0f172a?style=flat-square" alt="Version 1.6.0" />
   <img src="https://img.shields.io/badge/Inspired%20by-SAO%20Link%20Start!-6366f1?style=flat-square" alt="Inspired by SAO Link Start" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-1e293b?style=flat-square" alt="Platform Windows" />
   <img src="https://img.shields.io/badge/Overlay-.NET%208%20WinForms%20%2B%20WebView2-2563eb?style=flat-square" alt="Overlay Stack" />
@@ -48,6 +48,9 @@
 - **DWM 逐像素真透明破幕显露（`超新星光幕` / `聚光显露` / `柔光淡出`）**：基于 `DwmExtendFrameIntoClientArea(-1)` 与透明 WebView2 合成，支持在真实 Antigravity 界面上方以超新星光辉峰值或中心径向羽化（`REVEAL:<progress>`）透出工作台，并提前开启 `WS_EX_TRANSPARENT` 点击穿透。
 - **单线连笔书法 + 变宽霓虹丝带**：内置 `PacificoSLO` 94 字符三次贝塞尔单线轨迹，结合光学字距、不穿圆腹的 C¹ 连笔游丝与预烘焙 `Path2D` 三层流光渲染（支持留空仅写 `"Welcome"`、任意英文连笔昵称及中文行楷光绘兼容）。
 - **左右分栏实时预览工作台**：从左侧边栏打开 **Welcome Splash** 后点击 **「个性化设置」**，在右侧切换配色、穿梭风格、显露方式、节奏或输入昵称，左侧画布立即自动重播预览效果；顶部、欢迎页与抽屉底部均设有手动播放按钮。
+- **双冷启动触发模式（`零常驻模式`默认 vs `后台监听模式`）**：反感后台常驻与开机自启？使用默认**零常驻模式**并在面板内一键生成独立桌面快捷方式 `Antigravity (Link Start).lnk`——点开即 0 延迟播放动画，播完彻底退出，**0 后台进程、0 托盘图标、0 开机自启**；习惯从任务栏/开始菜单/命令行任意入口启动的用户也可随时切换为**后台监听模式**（约 `5 MB` 内存、0% CPU）。
+- **自适应加载巡航等待（Loading-Aware *Link Start!*）**：冷启动期间（`--launch` 或 `--wait-for-ready`），动画会在 SAO 穿梭高潮段（`t = 4.46s`）保持 60fps C¹ 连续速度平滑巡航（`星爆跃迁` 与 `液态流光` 双风格均支持，最长兜底 `8s`，随时点击或按 `Space`/`Esc` 可秒跳过），直到 Antigravity 加载完成并触发 MCP `initialize` 写入 `app-ready.signal` 后再顺滑揭幕进入就绪工作台。
+- **动态参数继承与插件生态全兼容**：`LauncherHelper` 在每次零常驻启动时实时扫描开始菜单、任务栏、桌面的官方 `Antigravity.lnk`（按最新修改时间优先合并、防递归校验），并双向透传命令行参数与拖拽文件夹，确保之前或之后安装的第三方扩展（如 `obsidian-prism`、`usage-monitor` 等）始终与原版快捷方式体验完全一致。
 - **严守零侵入 & 不遮挡输入法**：不篡改宿主安装目录与 ASAR 包，不启 CDP 端口；通过 6 重 `Chrome_WidgetWin_1` 主窗口过滤与非 `HWND_TOPMOST` 夹层 Z-Order 算法，彻底杜绝输入法候选框误触发，确保打字时的搜狗等输入法悬浮框及切换出的其它软件始终处于遮罩之上。
 
 ---
@@ -110,10 +113,15 @@ Antigravity.exe（宿主零修改 — 0 ASAR 改动、0 CDP 注入）
    │
    ├─► MCP Server (server/mcp-server.mjs)
    │     ├─ 唯一侧栏入口: open_splash_settings (ui://welcome-splash/panel.html)
-   │     ├─ 工具集: open_splash_settings, get_splash_config, save_splash_config
-   │     └─ 异步非阻塞启动托盘守护校验（首次安装零卡顿）
+   │     ├─ 工具集: open_splash_settings, get_splash_config, save_splash_config, create_launch_shortcut
+   │     └─ initialize 时写入 app-ready.signal，尊重用户 launchMode 不强行拉起后台
    │
-   └─► 托盘守护 (overlay/AntigravitySplashOverlay.exe --watch，闲置约 3–12 MB)
+   ├─► 零常驻模式（默认 — overlay/AntigravitySplashOverlay.exe --launch，闲置 0 进程）
+   │     ├─ 原生 Shell COM 生成独立快捷方式「Antigravity (Link Start).lnk」，绝不修改原版快捷方式
+   │     ├─ 启动瞬间动态合并官方 Antigravity.lnk 参数与外部透传参数/工作区路径
+   │     └─ 在 SAO 穿梭段 60fps 巡航等待客户端就绪信号后破幕显露并彻底退出
+   │
+   └─► 可选后台监听模式（overlay/AntigravitySplashOverlay.exe --watch，约 5 MB 内存 / 0% CPU）
          ├─ Explorer Shell COM (ShellExecute) 脱离客户端 Job Object
          ├─ SetWinEventHook (EVENT_OBJECT_SHOW / EVENT_SYSTEM_FOREGROUND) 事件监听
          ├─ 6 重主窗口过滤 (Chrome_WidgetWin_1、无 Owner、非浮层、>= 480x320、排除 DevTools)
@@ -140,9 +148,10 @@ Antigravity.exe（宿主零修改 — 0 ASAR 改动、0 CDP 注入）
    git clone https://github.com/Noctrain-zz/antigravity-SAO-welcome-splash.git "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
    ```
    *(请确保 `%USERPROFILE%\.gemini\config\plugins\` 中只保留一份本插件目录，切勿重复存放。)*
-2. 在 Antigravity 插件管理页面启用 **Antigravity SAO Welcome Splash**（首次启用时将自动异步注册登录自启并启动系统托盘蓝色星光守护）。
-3. 在 Antigravity 左侧边栏打开 **Welcome Splash**，点击 **「个性化设置」** 自由调配主题、昵称、*Link Start!* 穿梭风格与显露方式并在左侧实时预览，满意后点击 **「保存配置」**。
-4. 之后每次打开或重启 Antigravity 主窗口，都将自动在窗口正上方播放透明 *Link Start!* 开屏动画。
+2. 在 Antigravity 插件管理页面启用 **Antigravity SAO Welcome Splash**。
+3. 在 Antigravity 左侧边栏打开 **Welcome Splash**，点击 **「个性化设置」** 自由调配主题、昵称、*Link Start!* 穿梭风格与显露方式，并按习惯选择冷启动方式：
+   - **零常驻模式 *（默认：0 后台进程、0 自启）***：在设置面板中点击 **「生成桌面极速启动快捷方式」**，随后点击 **「保存配置」**；以后直接双击桌面的 `Antigravity (Link Start).lnk`，即可 0 延迟播放开屏动画并等待工作台就绪后平滑退场退出。
+   - **后台监听模式 *（可选）***：在设置面板切换为 **「后台监听模式」** 并点击 **「保存配置」**，即可开启约 `5 MB` 的轻量事件钩子守护，从开始菜单/任务栏/命令行任意位置打开均自动触发。
 
 ---
 
@@ -159,12 +168,13 @@ Antigravity.exe（宿主零修改 — 0 ASAR 改动、0 CDP 注入）
 | `pacingMode` | `full` (`5.8s`) \| `fast` (`2.5s`) \| `smart` | `"full"` |
 | `warpStyle` | `hyper-burst` \| `liquid-aura` | `"hyper-burst"` |
 | `revealStyle` | `supernova-bloom` \| `bezel-wash` \| `classic-fade` | `"supernova-bloom"` |
+| `launchMode` | `zero-daemon` \| `watcher` | `"zero-daemon"` |
 
 ---
 
 ## 从源码编译
 
-编译前需先停止托盘守护释放文件锁，编译完成后重新拉起并核验状态：
+编译前需先停止可能运行中的守护释放文件锁，在 `Release` 模式编译至 `overlay/` 并清理调试符号：
 
 ```powershell
 $root = "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
@@ -172,24 +182,19 @@ $exe  = "$root\overlay\AntigravitySplashOverlay.exe"
 
 Start-Process $exe -ArgumentList '--stop-watcher' -Wait -NoNewWindow
 dotnet build "$root\overlay-src\AntigravitySplashOverlay.csproj" -c Release -o "$root\overlay"
-Start-Process $exe -ArgumentList '--start-watcher','--plugin-root',$root -Wait -NoNewWindow
-& $exe --status
+Get-ChildItem "$root\overlay" -Include *.pdb,*.xml -Recurse | Remove-Item -Force
 ```
 
 ---
 
 ## 停止后台监听与卸载
 
-1. **临时退出监听**：右键系统托盘蓝色星光图标选择 **「退出后台监听」**，或执行：
+1. **切换回零常驻或彻底清理监听与自启**：在面板切换 **「零常驻模式」** 并保存，或直接执行：
    ```powershell
-   .\overlay\AntigravitySplashOverlay.exe --stop-watcher
+   .\overlay\AntigravitySplashOverlay.exe --disable-watcher-mode --plugin-root "$env:USERPROFILE\.gemini\config\plugins\antigravity-SAO-welcome-splash"
    ```
-2. **清理开机自启并卸载**：
-   ```powershell
-   .\overlay\AntigravitySplashOverlay.exe --stop-watcher
-   .\overlay\AntigravitySplashOverlay.exe --disable-autostart
-   ```
-   随后从 `%USERPROFILE%\.gemini\config\plugins\` 删除插件目录即可。
+   *(也可单独使用 `--stop-watcher` 临时退出守护或 `--disable-autostart` 移除开机自启。)*
+2. 如有生成桌面的 `Antigravity (Link Start).lnk`，手动删除该快捷方式，并从 `%USERPROFILE%\.gemini\config\plugins\` 删除插件目录即可彻底卸载。
 
 ---
 

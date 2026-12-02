@@ -126,6 +126,14 @@ internal static class Win32
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref uint lpdwSize);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessTimes(
+        IntPtr hProcess,
+        out long lpCreationTime,
+        out long lpExitTime,
+        out long lpKernelTime,
+        out long lpUserTime);
+
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
 
@@ -269,6 +277,37 @@ internal static class Win32
             PidIsAntigravityCache[pid] = isTarget;
         }
         return isTarget;
+    }
+
+    /// <summary>
+    /// Queries a process creation timestamp in UTC using limited query access.
+    /// </summary>
+    public static bool TryGetProcessCreationUtc(uint pid, out DateTime creationUtc)
+    {
+        creationUtc = default;
+        if (pid == 0) return false;
+
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc == IntPtr.Zero) return false;
+
+        try
+        {
+            if (GetProcessTimes(hProc, out long creationFileTime, out _, out _, out _) && creationFileTime > 0)
+            {
+                creationUtc = DateTime.FromFileTimeUtc(creationFileTime);
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            CloseHandle(hProc);
+        }
+
+        return false;
     }
 
     internal sealed record TargetWindowInfo(IntPtr Hwnd, uint Pid, string ClassName, string Title, RECT Bounds, bool IsChromeWidget)
