@@ -1,0 +1,15 @@
+# Normalize line endings automatically
+* text=auto eol=lf
+
+# Windows scripts and .NET project files
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.csproj text eol=crlf
+
+# Binary assets
+*.png binary
+*.webp binary
+*.ico binary
+*.dll binary
+*.exe binary

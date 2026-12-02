@@ -1,0 +1,14 @@
+{
+  "nickname": "",
+  "starTheme": "antigravity-blue",
+  "textTheme": "follow",
+  "fxTheme": "follow",
+  "customColors": {
+    "primary": "#38BDF8",
+    "secondary": "#6296EA",
+    "accent": "#FDE047"
+  },
+  "pacingMode": "full",
+  "warpStyle": "hyper-burst",
+  "revealStyle": "supernova-bloom"
+}

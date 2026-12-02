@@ -1,0 +1,21 @@
+# Local developer / runtime state (never commit personal configs or internal notes)
+HANDOFF.md
+launcher/PRD.md
+config.json
+launcher/config.json
+launcher/user-config.js
+
+# Build artifacts & debug symbols
+overlay-src/bin/
+overlay-src/obj/
+*.pdb
+overlay/*.xml
+
+# Runtime logs & caches
+*.log
+WebView2Cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini

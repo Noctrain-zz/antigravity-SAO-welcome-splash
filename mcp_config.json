@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "studio": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/mcp-server.mjs"
+      ],
+      "env": {
+        "SPLASH_LAUNCHER_DIR": "${PLUGIN_ROOT}/launcher",
+        "SPLASH_PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}
